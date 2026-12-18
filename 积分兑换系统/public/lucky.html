@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>幸运积分中心</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎰</text></svg>">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f5f6fb; color: #1f2937; }
+  [hidden] { display: none !important; }
+
+  .lk-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 14px 26px; background: #fff; border-bottom: 1px solid #e8ecf4; }
+  .lk-back { display: inline-flex; align-items: center; gap: 5px; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; color: #475569; background: #f1f5f9; border: 1px solid #e2e8f0; text-decoration: none; }
+  .lk-back:hover { background: #e2e8f0; color: #1f2937; }
+  .lk-brand { display: flex; align-items: center; gap: 12px; }
+  .lk-logo { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 24px; color: #fff; background: linear-gradient(135deg, #f59e0b, #f97316); box-shadow: 0 10px 22px -12px rgba(245, 158, 11, .9); }
+  .lk-logo.tre { background: linear-gradient(135deg, #6d28d9, #a855f7); box-shadow: 0 10px 22px -12px rgba(124, 58, 237, .9); }
+  .lk-brand h1 { margin: 0; font-size: 20px; letter-spacing: .3px; }
+  .lk-brand p { margin: 3px 0 0; font-size: 12.5px; color: #64748b; }
+  .lk-tabs { margin-left: auto; display: flex; gap: 8px; }
+  .lk-tab { padding: 9px 18px; border-radius: 11px; border: 1px solid #e5e7eb; background: #f8fafc; color: #64748b; font: 700 13.5px inherit; cursor: pointer; }
+  .lk-tab.on { background: #fff7e6; border-color: #fcd34d; color: #b45309; }
+  .lk-tab[data-tab="treasure"].on { background: #f5f3ff; border-color: #ddd6fe; color: #6d28d9; }
+
+  .lk-policy { margin: 0 0 16px; padding: 10px 14px; border-radius: 11px; font-size: 12.5px; font-weight: 600; line-height: 1.7; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; }
+  .lk-main { max-width: 1120px; margin: 0 auto; padding: 20px 26px 44px; }
+  .lk-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 18px; align-items: start; }
+  .lk-card { background: #fff; border: 1px solid #e8ecf4; border-radius: 16px; padding: 18px; box-shadow: 0 10px 26px -24px rgba(15, 23, 42, .5); }
+  .lk-card-t { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 800; color: #334155; margin-bottom: 12px; }
+  .lk-card-t i { font-style: normal; font-size: 11.5px; font-weight: 600; color: #94a3b8; }
+
+  /* 抽奖舞台 */
+  .lk-stage { min-height: 190px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: 14px; background: radial-gradient(circle at 50% 45%, #fffbeb, #fffdf7 70%); border: 1px dashed #fcd34d; margin-bottom: 16px; }
+  .lk-stage .ph { font-size: 13px; color: #a8895a; }
+  .lk-stage .num { font-size: 74px; font-weight: 800; line-height: 1; color: #d97706; font-variant-numeric: tabular-nums; }
+  .lk-stage .unit { font-size: 14px; color: #a8895a; }
+  .lk-stage.rolling .num { color: #f59e0b; text-shadow: 0 0 22px rgba(245, 158, 11, .8); animation: lglow .45s ease-in-out infinite alternate; }
+  @keyframes lglow { from { opacity: .55; } to { opacity: 1; } }
+  .lk-stage .num.win { animation: lpop .6s cubic-bezier(.2, 1.4, .4, 1); }
+  @keyframes lpop { 0% { transform: scale(.4); opacity: .2; } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }
+  .lk-stage .msg { font-size: 12.5px; font-weight: 700; color: #8a6a2f; text-align: center; padding: 0 14px; }
+
+  .lk-form { display: flex; gap: 10px; }
+  .lk-form input { flex: 1; min-width: 0; padding: 11px 14px; border: 1px solid #e5e7eb; border-radius: 11px; font-size: 14px; outline: none; background: #fbfcfe; }
+  .lk-form input:focus { border-color: #a5b4fc; box-shadow: 0 0 0 3px rgba(99, 102, 241, .12); background: #fff; }
+  .lk-btn { padding: 11px 22px; border: 0; border-radius: 11px; font: 800 14px inherit; color: #fff; cursor: pointer; background: linear-gradient(135deg, #f59e0b, #f97316); box-shadow: 0 10px 20px -14px rgba(245, 158, 11, .9); white-space: nowrap; }
+  .lk-btn:hover { filter: brightness(1.04); }
+  .lk-btn:disabled { opacity: .6; cursor: default; }
+  .lk-btn.tre { background: linear-gradient(135deg, #7c3aed, #a855f7); box-shadow: 0 10px 20px -14px rgba(124, 58, 237, .9); }
+  .lk-tip { margin-top: 12px; font-size: 12px; line-height: 1.8; color: #94a3b8; }
+
+  /* 最近中奖 */
+  .lk-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .lk-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; background: #fff7e6; border: 1px solid #fde3b0; font-size: 12.5px; color: #8a6a2f; }
+  .lk-chip b { font-weight: 700; }
+  .lk-chip i { font-style: normal; font-weight: 800; color: #d97706; }
+  .lk-empty { font-size: 12.5px; color: #b7a37a; }
+
+  /* 夺宝 */
+  .lk-prize { position: relative; overflow: hidden; border-radius: 14px; padding: 16px 18px; color: #fff; background: linear-gradient(135deg, #4c1d95, #7c3aed 55%, #a855f7); margin-bottom: 14px; }
+  .lk-prize .n { font-size: 20px; font-weight: 800; letter-spacing: .4px; }
+  .lk-prize .d { margin-top: 5px; font-size: 12.5px; line-height: 1.6; color: rgba(255, 255, 255, .85); }
+  .lk-prize img { display: block; width: 100%; max-height: 170px; object-fit: contain; margin-top: 10px; border-radius: 10px; background: rgba(255, 255, 255, .12); }
+  .lk-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+  .lk-stat { border-radius: 12px; background: #f8f7ff; border: 1px solid #eee9ff; padding: 8px 10px; text-align: center; }
+  .lk-stat b { display: block; font-size: 15px; color: #6d28d9; font-weight: 800; }
+  .lk-stat span { font-size: 11px; color: #8b8ba7; }
+  .lk-pity { margin-bottom: 14px; padding: 9px 12px; border-radius: 11px; background: #fef2f2; border: 1px solid #fecaca; font-size: 12px; color: #b91c1c; }
+  .lk-stage.tre { min-height: 104px; background: radial-gradient(circle at 50% 45%, #f5f3ff, #fdfcff 70%); border-color: #ddd6fe; }
+  .lk-stage.tre .msg { color: #6d28d9; font-size: 13px; }
+  .lk-stage.tre.win .msg { color: #b45309; font-size: 15px; }
+
+  /* 贡献榜 */
+  .lk-board { display: flex; flex-direction: column; }
+  .lk-row { display: grid; grid-template-columns: 34px 1fr 70px 82px; align-items: center; gap: 6px; padding: 8px 6px; border-bottom: 1px dashed #eef2f7; font-size: 13px; }
+  .lk-row.h { font-size: 11.5px; color: #94a3b8; font-weight: 700; border-bottom: 1px solid #e8ecf4; }
+  .lk-row .r { font-weight: 800; color: #94a3b8; text-align: center; }
+  .lk-row.top .r { color: #d97706; }
+  .lk-row .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lk-row .dr { color: #94a3b8; font-size: 12px; text-align: right; }
+  .lk-row .sp { font-weight: 800; color: #7c3aed; text-align: right; font-variant-numeric: tabular-nums; }
+  .lk-row.me { background: #f5f3ff; border-radius: 8px; }
+  .lk-hist { display: flex; flex-direction: column; gap: 8px; }
+  .lk-hitem { padding: 9px 12px; border-radius: 11px; background: #fbfcfe; border: 1px solid #eef2f7; font-size: 12.5px; color: #475569; }
+  .lk-hitem b { color: #b45309; }
+
+  /* 学生选择 */
+  .lk-picks-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; font-size: 12.5px; font-weight: 800; color: #334155; }
+  .lk-picks { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; max-height: 160px; overflow: auto; }
+  .lk-pick { padding: 7px 12px; border-radius: 999px; border: 1px solid #e5e7eb; background: #fbfcfe; font: 700 13px inherit; color: #475569; cursor: pointer; transition: all .12s; }
+  .lk-pick:hover { border-color: #c7d2fe; color: #4f46e5; }
+  .lk-pick.on { background: #eef2ff; border-color: #a5b4fc; color: #4338ca; box-shadow: 0 6px 14px -12px rgba(79, 70, 229, .9); }
+  .lk-pick .pt { font-weight: 600; font-size: 11px; color: #a3aec2; margin-left: 4px; }
+  .lk-pick.on .pt { color: #6366f1; }
+  .lk-pick.dim { opacity: .45; }
+
+  /* 抽奖概率 */
+  .lk-odds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .lk-odd { text-align: center; padding: 10px 6px; border-radius: 11px; background: #fffbeb; border: 1px solid #fde68a; }
+  .lk-odd b { display: block; font-size: 16px; color: #b45309; }
+  .lk-odd span { font-size: 11px; color: #a8895a; }
+
+  /* 夺宝概率分段 */
+  .lk-segs { display: flex; flex-direction: column; gap: 6px; }
+  .lk-segrow { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding: 8px 11px; border-radius: 10px; background: #f8f7ff; border: 1px solid #eee9ff; font-size: 12.5px; color: #475569; }
+  .lk-segrow b { color: #6d28d9; font-size: 14px; }
+  .lk-segrow.on { background: #ede9fe; border-color: #c4b5fd; }
+  .lk-segrow .up { margin-left: 7px; font-size: 11px; font-weight: 800; color: #16a34a; }
+  .lk-segrow .now { font-size: 10.5px; font-weight: 800; color: #fff; background: #7c3aed; border-radius: 999px; padding: 1px 7px; }
+
+  @media (max-width: 860px) {
+    .lk-grid { grid-template-columns: 1fr; }
+    .lk-head { padding: 12px 14px; }
+    .lk-main { padding: 14px; }
+    .lk-tabs { width: 100%; }
+    .lk-tab { flex: 1; }
+    .lk-stats { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header class="lk-head">
+  <a class="lk-back" href="/board.html">← 返回积分墙</a>
+  <div class="lk-brand">
+    <div class="lk-logo" id="lkLogo">🎲</div>
+    <div>
+      <h1 id="lkTitle">积分抽奖</h1>
+      <p id="lkSub">5 分/次 · 即抽即得</p>
+    </div>
+  </div>
+  <div class="lk-tabs">
+    <button class="lk-tab on" data-tab="lottery" type="button">🎲 积分抽奖</button>
+    <button class="lk-tab" data-tab="treasure" type="button">💎 积分夺宝</button>
+  </div>
+</header>
+
+<main class="lk-main">
+  <div class="lk-policy">⚠️ 积分仅限本人使用，禁止借用账号或代刷他人积分；违规按违纪处理并取消奖励资格。</div>
+  <!-- 积分抽奖 -->
+  <section id="tabLottery">
+    <div class="lk-grid">
+      <div class="lk-card">
+        <div class="lk-stage" id="loStage"><span class="ph">点击下方学生姓名，再点「抽奖」</span></div>
+        <div class="lk-form">
+          <input id="loName" list="loList" placeholder="学生姓名 / 学号" autocomplete="off">
+          <datalist id="loList"></datalist>
+          <button class="lk-btn" id="loBtn" type="button">抽奖</button>
+        </div>
+        <div class="lk-picks-head"><span>👥 点姓名直接切换学生</span><span id="loPickTip" style="font-weight:600;color:#94a3b8"></span></div>
+        <div class="lk-picks" id="loPick"></div>
+        <div class="lk-tip">每次抽奖消耗 5 分；需保留 100 分底分，即余额满 105 分才能抽奖。</div>
+      </div>
+
+      <div class="lk-card">
+        <div class="lk-card-t">🎁 奖品 <i>每次 5 分 · 每抽独立随机</i></div>
+        <div class="lk-odds" id="loOdds"></div>
+        <div class="lk-card-t" style="margin-top:18px">🏆 最近中奖 <i>最新 8 条</i></div>
+        <div class="lk-chips" id="loRecent"><span class="lk-empty">加载中…</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 积分夺宝 -->
+  <section id="tabTreasure" hidden>
+    <div class="lk-grid">
+      <div class="lk-card">
+        <div class="lk-prize" id="trePrize">
+          <div class="n">神秘大奖</div>
+        </div>
+        <div class="lk-stats" id="treStats"></div>
+        <div class="lk-pity" id="trePity" hidden></div>
+        <div class="lk-form">
+          <input id="treName" list="treList" placeholder="学生姓名 / 学号" autocomplete="off">
+          <datalist id="treList"></datalist>
+          <button class="lk-btn tre" id="treBtn" type="button">夺宝</button>
+        </div>
+        <div class="lk-picks-head"><span>👥 点姓名直接切换学生</span><span id="trePickTip" style="font-weight:600;color:#94a3b8"></span></div>
+        <div class="lk-picks" id="trePick"></div>
+        <div class="lk-stage tre" id="treStage" style="margin:14px 0 0"><span class="msg">选姓名 → 点「夺宝」，立即扣除积分</span></div>
+      </div>
+
+      <div class="lk-card">
+        <div class="lk-card-t">📈 什么时候概率会变高 <i>按本期累计抽数</i></div>
+        <div class="lk-segs" id="treStages"></div>
+        <div class="lk-card-t" style="margin-top:18px">🏅 贡献榜 <i>本期大奖抽出前累计消耗</i></div>
+        <div class="lk-board" id="treBoard"><div class="lk-empty">本期还没有人参与</div></div>
+        <div class="lk-card-t" style="margin-top:18px">🎁 往期大奖</div>
+        <div class="lk-hist" id="treHist"><div class="lk-empty">还没有开出过大奖</div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="/js/common.js"></script>
+<script src="/js/lucky.js"></script>
+</body>
+</html>

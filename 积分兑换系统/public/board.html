@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>易而知积分墙 · 积分成长中心</title>
+<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/board.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏅</text></svg>">
+</head>
+<body class="bd-body">
+
+  <header class="bd-head">
+    <div class="bd-brand">
+      <img class="bd-logo-img" src="/img/logo.jpg" alt="易而知">
+      <div>
+        <h1 id="boardTitle">易而知积分墙</h1>
+        <p id="boardSub">点击学生姓名即可进入兑换商城</p>
+      </div>
+    </div>
+
+    <div class="bd-head-shop">
+      <a class="bd-shop-big bd-arena-big" href="/arena.html">⚔️ 擂台赛</a>
+      <button class="bd-guide-btn add" id="btnGuideAdd" type="button"><span class="g-ico">＋</span>加分项说明</button>
+      <button class="bd-guide-btn deduct" id="btnGuideDeduct" type="button"><span class="g-ico">－</span>扣分说明</button>
+      <a class="bd-shop-big" href="/shop.html" target="_blank">🛍 积分商城</a>
+    </div>
+
+    <div class="bd-head-right">
+      <div class="bd-metrics">
+        <div class="bd-metric hi"><b id="mTotal">—</b><span>全班积分</span></div>
+        <div class="bd-metric"><b id="mAvg">—</b><span>人均</span></div>
+        <div class="bd-metric"><b id="mToday">—</b><span>今日兑换</span></div>
+        <div class="bd-metric clock"><b id="mClock">—</b><span id="mDate">—</span></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="bd-bar">
+    <div class="bd-seg" id="sortSeg">
+      <button data-sort="rank" class="on">按积分（高→低）</button>
+      <button data-sort="sid">按学号</button>
+    </div>
+    <label class="bd-search">
+      <span>🔍</span>
+      <input id="searchInput" placeholder="输入姓名 / 学号" autocomplete="off">
+    </label>
+    <span class="bd-tip" id="boardTip">共 <b id="mCount">—</b> 人 · 点击姓名进入兑换商城</span>
+
+    <div class="bd-tools">
+      <span class="bd-sync warn" id="syncTip"><i></i><span>连接中…</span></span>
+      <button class="btn btn-ghost btn-sm" id="refreshBtn">↻ 刷新</button>
+      <button class="btn btn-ghost btn-sm" id="fullBtn">⛶ 全屏</button>
+      <a class="btn btn-ghost btn-sm" href="/login.html">学生端</a>
+    </div>
+  </div>
+
+  <div class="bd-policy">⚠️ 积分仅限本人使用，禁止借用账号或代刷他人积分；违规按违纪处理并取消奖励资格。</div>
+
+  <div class="bd-main">
+    <div class="bd-left">
+      <div class="bd-grid" id="boardGrid">
+        <div class="bd-empty">正在加载全班积分…</div>
+      </div>
+      <div class="bd-bottom">
+        <section class="bd-week">
+          <div class="bd-week-head">🔥 七日冲分榜<span class="bd-week-sub">近 7 天得分最多的同学</span></div>
+          <div class="bd-week-list" id="weekBoard">
+            <div class="bd-side-empty">加载中…</div>
+          </div>
+        </section>
+        <section class="bd-lottery" id="luckPanel">
+          <div class="bd-lottery-head">🎰 幸运积分中心<span class="bd-lottery-sub" id="luckSub">选择门类进入</span><button class="bd-lottery-exit" id="lotteryExit" type="button">退出</button></div>
+
+          <!-- 门类选择：点击进入独立功能页 -->
+          <div class="bd-luck-hub" id="luckHub">
+            <a class="bd-luck-card lot" href="/lucky.html?tab=lottery">
+              <span class="ic">🎲</span>
+              <span class="tx"><b>积分抽奖</b><i>5 分/次 · 即抽即得</i></span>
+              <span class="go">›</span>
+            </a>
+            <a class="bd-luck-card tre" href="/lucky.html?tab=treasure">
+              <span class="ic">💎</span>
+              <span class="tx"><b>积分夺宝</b><i id="luckTreHint">大奖 · 抽满保底必中</i></span>
+              <span class="go">›</span>
+            </a>
+          </div>
+        </section>
+      </div>
+    </div>
+    <aside class="bd-side">
+      <div class="bd-bulletin" id="bdBulletin" hidden>
+        <div class="bd-bulletin-head">📢 公告栏</div>
+        <div class="bd-bulletin-body" id="bdBulletinText"></div>
+      </div>
+      <div class="bd-side-head">🎁 兑换动态<span class="live"></span></div>
+      <div class="bd-side-body" id="bdRedeem">
+        <div class="bd-side-empty">加载中…</div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="bd-enter-mask" id="enterMask">
+    <div class="bd-enter-box">
+      <div class="ava" id="enterAva">同学</div>
+      <div class="nm" id="enterName">正在进入…</div>
+      <div class="tip">正在打开兑换商城，请稍候</div>
+    </div>
+  </div>
+
+  <div class="bd-auth-mask" id="authMask">
+    <div class="bd-auth-box">
+      <div class="bd-auth-title" id="authTitle">学生登录</div>
+      <div class="bd-auth-sub" id="authSub">请输入登录密码</div>
+
+      <div id="authStepLogin">
+        <input id="authPwd" class="bd-auth-input" type="password" placeholder="请输入密码" autocomplete="off">
+        <div class="bd-auth-err" id="authErr"></div>
+        <div class="bd-auth-actions">
+          <button class="btn btn-ghost btn-sm" id="authCancel" type="button">取消</button>
+          <button class="btn btn-primary btn-sm" id="authOk" type="button">确定</button>
+        </div>
+        <div class="bd-auth-link"><a href="#" id="authChange">修改密码</a></div>
+      </div>
+
+      <div id="authStepSet" style="display:none">
+        <div class="bd-auth-tip" id="authSetTip">首次使用，请设置新密码（至少 6 位）</div>
+        <input id="authNew1" class="bd-auth-input" type="password" placeholder="新密码" autocomplete="new-password">
+        <input id="authNew2" class="bd-auth-input" type="password" placeholder="确认新密码" autocomplete="new-password">
+        <div class="bd-auth-err" id="authErr2"></div>
+        <div class="bd-auth-actions">
+          <button class="btn btn-ghost btn-sm" id="authSetCancel" type="button">取消</button>
+          <button class="btn btn-primary btn-sm" id="authSetOk" type="button">保存并继续</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 加分项 / 扣分说明（内容由积分后台维护） -->
+  <div class="gd-mask" id="gdMask">
+    <div class="gd-box">
+      <div class="gd-head">
+        <h3 id="gdTitle">加分项说明</h3>
+        <button class="gd-close" id="gdClose" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="gd-body" id="gdBody"></div>
+    </div>
+  </div>
+
+<script src="/js/common.js"></script>
+<script src="/js/board.js"></script>
+</body>
+</html>

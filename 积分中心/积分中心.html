@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>积分中心 · 学生积分数据采集与规则配置</title>
+<style>
+  :root{
+    --bg:#f4f6fa; --card:#ffffff; --border:#e3e8f0; --border-2:#eef2f7;
+    --text:#1f2937; --text-2:#4b5563; --text-3:#8b95a5;
+    --primary:#2563eb; --primary-soft:#eff4ff; --primary-dark:#1d4ed8;
+    --danger:#dc2626; --danger-soft:#fef2f2;
+    --warn:#d97706; --warn-soft:#fffbeb;
+    --success:#059669; --success-soft:#ecfdf5;
+    --muted:#6b7280; --muted-soft:#f3f4f6;
+    --radius:14px; --shadow:0 1px 2px rgba(16,24,40,.04), 0 8px 24px -12px rgba(16,24,40,.12);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  a{color:var(--primary);text-decoration:none}
+
+  /* ---------- 登录 ---------- */
+  .login-wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:
+    radial-gradient(1000px 500px at 20% 0%, #e8efff 0%, transparent 60%),
+    radial-gradient(800px 400px at 90% 100%, #e9f7f1 0%, transparent 55%),
+    var(--bg); padding:20px;}
+  .login-card{width:100%;max-width:400px;background:var(--card);border:1px solid var(--border);
+    border-radius:18px;box-shadow:0 20px 50px -24px rgba(16,24,40,.3);padding:30px 28px}
+  .login-badge{width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,#2563eb,#4f46e5);
+    display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;margin-bottom:16px}
+  .login-card h1{font-size:19px;margin:0 0 6px}
+  .login-card p.sub{margin:0 0 20px;color:var(--text-3);font-size:13px}
+  .login-card label{display:block;font-size:12px;color:var(--text-2);margin-bottom:6px;font-weight:600}
+  .login-card input{width:100%;padding:11px 13px;border:1px solid var(--border);border-radius:10px;
+    background:#fbfcfe;outline:none;transition:.15s}
+  .login-card input:focus{border-color:var(--primary);background:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+  .login-card .btn-primary{width:100%;margin-top:16px;padding:11px;border:0;border-radius:10px;
+    background:var(--primary);color:#fff;font-weight:600}
+  .login-card .btn-primary:hover{background:var(--primary-dark)}
+  .login-err{color:var(--danger);font-size:12.5px;margin-top:10px;min-height:18px}
+  .login-tip{margin-top:18px;padding-top:14px;border-top:1px dashed var(--border);font-size:12px;color:var(--text-3);line-height:1.7}
+
+  /* ---------- 布局 ---------- */
+  .app{max-width:1360px;margin:0 auto;padding:0 22px 60px}
+  header.top{position:sticky;top:0;z-index:30;background:rgba(244,246,250,.86);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--border);margin-bottom:18px}
+  .top-inner{max-width:1360px;margin:0 auto;padding:14px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:11px;margin-right:auto}
+  .brand .logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#2563eb,#4f46e5);
+    color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px}
+  .brand h1{font-size:16px;margin:0;letter-spacing:.2px}
+  .brand .meta{font-size:11.5px;color:var(--text-3);margin-top:1px}
+  .top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid var(--border);
+    background:var(--card);border-radius:9px;font-size:13px;color:var(--text-2);transition:.15s;white-space:nowrap}
+  .btn:hover{border-color:#c9d4e4;color:var(--text);background:#fff;box-shadow:0 1px 4px rgba(16,24,40,.06)}
+  .btn-primary{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+  .btn-primary:hover{background:var(--primary-dark);border-color:var(--primary-dark);color:#fff}
+  .btn-primary.dirty{box-shadow:0 0 0 3px rgba(37,99,235,.18)}
+  .btn-ghost{background:transparent;border-color:transparent;color:var(--text-3)}
+  .btn-ghost:hover{background:#eef2f8;color:var(--text)}
+  .btn-sm{padding:4px 9px;font-size:12px;border-radius:7px}
+  .btn[disabled]{opacity:.5;cursor:not-allowed}
+
+  /* ---------- 选项卡 ---------- */
+  .tabs{display:flex;gap:4px;background:#e9edf5;padding:4px;border-radius:11px;margin-bottom:16px;width:fit-content}
+  .tab{padding:7px 16px;border-radius:8px;font-size:13px;color:var(--text-2);border:0;background:transparent}
+  .tab.active{background:#fff;color:var(--primary);font-weight:600;box-shadow:0 1px 3px rgba(16,24,40,.1)}
+
+  /* ---------- 概览卡片 ---------- */
+  .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
+  .stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:13px 15px}
+  .stat .lb{font-size:11.5px;color:var(--text-3);margin-bottom:5px}
+  .stat .vl{font-size:21px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+  .stat .vl small{font-size:11px;font-weight:500;color:var(--text-3);margin-left:3px}
+  .vl.p{color:var(--primary)} .vl.d{color:var(--danger)} .vl.s{color:var(--success)} .vl.w{color:var(--warn)}
+
+  /* ---------- 过滤条 ---------- */
+  .filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);
+    border:1px solid var(--border);border-radius:12px;padding:10px 13px;margin-bottom:16px}
+  .filters .lbl{font-size:12px;color:var(--text-3)}
+  .seg{display:flex;gap:2px;background:#f1f4f9;border-radius:8px;padding:3px}
+  .seg button{border:0;background:transparent;padding:4px 11px;border-radius:6px;font-size:12.5px;color:var(--text-2)}
+  .seg button.active{background:#fff;color:var(--primary);font-weight:600;box-shadow:0 1px 2px rgba(16,24,40,.1)}
+  select,input[type=text],input[type=date],input[type=password]{padding:6px 10px;border:1px solid var(--border);
+    border-radius:8px;background:#fbfcfe;font-size:13px;outline:none}
+  select:focus,input:focus{border-color:var(--primary);background:#fff}
+  .spacer{flex:1}
+
+  /* ---------- 类别卡 ---------- */
+  .cat{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+    margin-bottom:14px;overflow:hidden;transition:.15s}
+  .cat:hover{border-color:#d6dfec}
+  .cat-head{display:flex;align-items:center;gap:12px;padding:14px 17px;cursor:pointer;user-select:none}
+  .cat-ic{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+    font-size:17px;background:var(--muted-soft);flex:0 0 auto}
+  .cat-ic.danger{background:var(--danger-soft)} .cat-ic.warn{background:var(--warn-soft)}
+  .cat-ic.success{background:var(--success-soft)} .cat-ic.info,.cat-ic.primary{background:var(--primary-soft)}
+  .cat-name{font-size:14.5px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .cat-src{font-size:11px;color:var(--text-3);margin-top:2px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .cat-metrics{display:flex;gap:20px;margin-left:auto;align-items:center}
+  .metric{text-align:right;min-width:52px}
+  .metric .k{font-size:10.5px;color:var(--text-3)}
+  .metric .v{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+  .pill{font-size:11px;padding:2px 8px;border-radius:20px;background:var(--muted-soft);color:var(--text-2);font-weight:500}
+  .pill.on{background:var(--success-soft);color:var(--success)}
+  .pill.off{background:#f3f4f6;color:#9ca3af}
+  .caret{color:var(--text-3);font-size:11px;transition:transform .18s;margin-left:4px}
+  .cat.open .caret{transform:rotate(180deg)}
+  .cat-body{display:none;border-top:1px solid var(--border-2);padding:0 17px 16px}
+  .cat.open .cat-body{display:block}
+  .cat-desc{font-size:12.5px;color:var(--text-2);background:#fafbfe;border:1px dashed var(--border);
+    border-radius:9px;padding:9px 12px;margin:13px 0 14px;line-height:1.65}
+  .cat-desc b{color:var(--text)}
+
+  /* ---------- 规则表 ---------- */
+  .sec-title{font-size:12px;font-weight:600;color:var(--text-2);margin:14px 0 8px;display:flex;
+    align-items:center;gap:8px}
+  .sec-title .hint{font-weight:400;color:var(--text-3);font-size:11.5px}
+  .rules{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+  .rules th{background:#f7f9fc;font-size:11.5px;color:var(--text-3);font-weight:600;text-align:left;
+    padding:8px 11px;border-bottom:1px solid var(--border);white-space:nowrap}
+  .rules td{padding:8px 11px;border-bottom:1px solid var(--border-2);font-size:13px;vertical-align:middle}
+  .rules tr:last-child td{border-bottom:0}
+  .rules tr:hover td{background:#fcfdff}
+  .rules .nm{font-weight:500}
+  .rules .ds{color:var(--text-3);font-size:11.5px}
+  .rules .num{text-align:right;font-variant-numeric:tabular-nums;color:var(--text-2);font-size:12.5px}
+  .rules .ctr{text-align:center}
+
+  .stepper{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:8px;
+    overflow:hidden;background:#fff}
+  .stepper button{width:24px;height:27px;border:0;background:#f7f9fc;color:var(--text-2);font-size:13px;line-height:1}
+  .stepper button:hover{background:#eef3fb;color:var(--primary)}
+  .stepper input{width:52px;border:0;border-left:1px solid var(--border);border-right:1px solid var(--border);
+    text-align:center;padding:4px 0;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;
+    background:#fff;outline:none;-moz-appearance:textfield}
+  .stepper input::-webkit-outer-spin-button,.stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .stepper input.pos{color:var(--success)} .stepper input.neg{color:var(--danger)}
+  .stepper input:focus{background:#f7faff}
+
+  .switch{position:relative;display:inline-block;width:36px;height:20px;vertical-align:middle}
+  .switch input{opacity:0;width:0;height:0}
+  .switch span{position:absolute;inset:0;background:#d7dde7;border-radius:20px;transition:.18s}
+  .switch span:before{content:"";position:absolute;width:14px;height:14px;left:3px;top:3px;background:#fff;
+    border-radius:50%;transition:.18s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+  .switch input:checked + span{background:var(--primary)}
+  .switch input:checked + span:before{transform:translateX(16px)}
+
+  .addrow{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+  .addrow input{flex:0 0 200px}
+  .addrow .note{font-size:11.5px;color:var(--text-3)}
+
+  /* ---------- 数据表 ---------- */
+  .ev-wrap{margin-top:6px;max-height:420px;overflow:auto;border:1px solid var(--border);border-radius:10px}
+  .ev{width:100%;border-collapse:collapse;font-size:12.5px}
+  .ev th{position:sticky;top:0;background:#f7f9fc;text-align:left;padding:7px 10px;color:var(--text-3);
+    font-weight:600;font-size:11.5px;border-bottom:1px solid var(--border);z-index:1;white-space:nowrap}
+  .ev td{padding:7px 10px;border-bottom:1px solid var(--border-2)}
+  .ev tr:last-child td{border-bottom:0}
+  .ev tbody tr:hover td{background:#fcfdff}
+  .ev .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--text-3)}
+  .ev .pt{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+  .ev .pt.p{color:var(--success)} .ev .pt.n{color:var(--danger)} .ev .pt.z{color:var(--text-3)}
+  .empty{padding:22px;text-align:center;color:var(--text-3);font-size:12.5px}
+
+  /* ---------- 试算表 ---------- */
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+  .card-head{display:flex;align-items:center;gap:10px;padding:14px 17px;border-bottom:1px solid var(--border-2);flex-wrap:wrap}
+  .card-head h2{font-size:14.5px;margin:0}
+  .card-head .sub{font-size:11.5px;color:var(--text-3)}
+  .tbl-wrap{overflow:auto;max-height:calc(100vh - 320px)}
+  table.grid{width:100%;border-collapse:collapse;font-size:13px}
+  table.grid th{position:sticky;top:0;background:#f7f9fc;padding:9px 11px;text-align:left;font-size:11.5px;
+    color:var(--text-3);font-weight:600;border-bottom:1px solid var(--border);white-space:nowrap;z-index:1}
+  table.grid td{padding:8px 11px;border-bottom:1px solid var(--border-2);white-space:nowrap}
+  table.grid tbody tr{cursor:pointer}
+  table.grid tbody tr:hover td{background:#f8fbff}
+  table.grid td.num{text-align:right;font-variant-numeric:tabular-nums}
+  table.grid td.total{font-weight:700;font-size:14px}
+  .rank{display:inline-flex;width:22px;height:22px;align-items:center;justify-content:center;border-radius:6px;
+    font-size:11px;font-weight:700;background:#f1f4f9;color:var(--text-3)}
+  .rank.t1{background:#fef3c7;color:#b45309} .rank.t2{background:#e5e7eb;color:#4b5563}
+  .rank.t3{background:#fde8d7;color:#c2410c}
+  .pos{color:var(--success);font-weight:600} .neg{color:var(--danger);font-weight:600}
+  .zero{color:var(--text-3)}
+
+  /* ---------- 抽屉 ---------- */
+  .drawer-mask{position:fixed;inset:0;background:rgba(16,24,40,.34);z-index:60;display:none}
+  .drawer-mask.show{display:block}
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:min(620px,94vw);background:var(--card);z-index:61;
+    box-shadow:-18px 0 50px -20px rgba(16,24,40,.4);transform:translateX(102%);transition:transform .24s ease;
+    display:flex;flex-direction:column}
+  .drawer.show{transform:none}
+  .drawer-head{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+  .drawer-head h3{margin:0;font-size:15px}
+  .drawer-body{overflow:auto;padding:16px 20px 30px}
+  .dr-group{margin-bottom:18px}
+  .dr-group h4{font-size:12.5px;margin:0 0 8px;color:var(--text-2);display:flex;gap:8px;align-items:center}
+  .dr-item{display:flex;gap:10px;padding:8px 10px;border:1px solid var(--border-2);border-radius:8px;
+    margin-bottom:6px;font-size:12.5px;background:#fcfdff}
+  .dr-item .d{color:var(--text-3);white-space:nowrap;font-family:ui-monospace,Menlo,monospace;font-size:11.5px}
+  .dr-item .x{flex:1;color:var(--text-2);min-width:0}
+  .dr-item .p{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .dr-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+  .dr-sum .b{background:#f7f9fc;border-radius:10px;padding:10px 12px}
+  .dr-sum .b .k{font-size:11px;color:var(--text-3)} .dr-sum .b .v{font-size:18px;font-weight:700}
+
+  /* ---------- 设置 ---------- */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .form-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed var(--border-2)}
+  .form-row:last-child{border-bottom:0}
+  .form-row .k{flex:0 0 150px;font-size:12.5px;color:var(--text-2)}
+  .form-row .k small{display:block;color:var(--text-3);font-size:11px}
+  .form-row .v{flex:1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .file-list{font-size:12px;color:var(--text-2)}
+  .file-list div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--border-2)}
+  .file-list div span:last-child{color:var(--text-3);font-family:ui-monospace,Menlo,monospace;font-size:11px}
+  .tip{background:var(--primary-soft);border:1px solid #d9e6ff;color:#1e40af;border-radius:10px;
+    padding:10px 13px;font-size:12.5px;line-height:1.7;margin-bottom:14px}
+  .tip.warn{background:var(--warn-soft);border-color:#fde68a;color:#92400e}
+
+  /* ---------- toast ---------- */
+  #toasts{position:fixed;right:20px;bottom:20px;z-index:80;display:flex;flex-direction:column;gap:8px}
+  .toast{background:#111827;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;
+    box-shadow:0 10px 30px -10px rgba(0,0,0,.5);animation:in .22s ease}
+  .toast.ok{background:#065f46} .toast.err{background:#991b1b}
+  @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  .loading{display:flex;align-items:center;justify-content:center;gap:10px;padding:60px;color:var(--text-3)}
+  .spin{width:16px;height:16px;border:2px solid #d8e0ec;border-top-color:var(--primary);border-radius:50%;
+    animation:sp .7s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  .hidden{display:none!important}
+  @media (max-width:1180px){ .stats{grid-template-columns:repeat(3,1fr)} }
+  @media (max-width:860px){
+    .app{padding:0 12px 40px} .top-inner{padding:12px}
+    .grid2{grid-template-columns:1fr} .stats{grid-template-columns:repeat(2,1fr)}
+    .cat-metrics{gap:12px} .metric{min-width:44px}
+  }
+</style>
+</head>
+<body>
+
+<!-- 登录 -->
+<div class="login-wrap" id="login-wrap">
+  <div class="login-card">
+    <div class="login-badge">📊</div>
+    <h1>积分中心</h1>
+    <p class="sub">学生积分数据采集 · 分类规则配置（独立后台）</p>
+    <label for="code">访问口令</label>
+    <input type="password" id="code" placeholder="请输入访问口令" autocomplete="current-password">
+    <button class="btn-primary" id="btn-login">进入积分中心</button>
+    <div class="login-err" id="login-err"></div>
+    <div class="login-tip">
+      口令请查本地 .local-secrets.json 的 center 字段，可在登录后的「设置」中修改。<br>
+      本后台只读取主系统数据，<b>不会修改任何现有文件</b>。
+    </div>
+  </div>
+</div>
+
+<!-- 主体 -->
+<div id="app" class="hidden">
+  <header class="top">
+    <div class="top-inner">
+      <div class="brand">
+        <div class="logo">📊</div>
+        <div>
+          <h1>积分中心</h1>
+          <div class="meta" id="brand-meta">正在载入数据…</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="btn" id="btn-refresh" title="重新读取数据文件">🔄 刷新数据</button>
+        <button class="btn" id="btn-archive" title="把本次采集结果归档到 积分中心/采集快照">💾 归档采集</button>
+        <button class="btn btn-primary" id="btn-save">保存配置</button>
+        <button class="btn btn-ghost" id="btn-logout">退出</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="app">
+    <div class="tabs">
+      <button class="tab active" data-tab="categories">分类采集</button>
+      <button class="tab" data-tab="scores">积分试算</button>
+      <button class="tab" data-tab="settings">设置与说明</button>
+    </div>
+
+    <div class="filters" id="filters">
+      <span class="lbl">时间范围</span>
+      <div class="seg" id="seg-range">
+        <button data-range="all" class="active">全部</button>
+        <button data-range="7d">近7天</button>
+        <button data-range="30d">近30天</button>
+        <button data-range="90d">近90天</button>
+        <button data-range="custom">自定义</button>
+      </div>
+      <span id="custom-range" class="hidden">
+        <input type="date" id="f-from"> <span style="color:var(--text-3)">至</span> <input type="date" id="f-to">
+      </span>
+      <span class="lbl" style="margin-left:6px">班级</span>
+      <select id="f-class"><option value="">全部班级</option></select>
+      <span class="lbl" style="margin-left:6px">学生</span>
+      <input type="text" id="f-search" placeholder="输入姓名筛选" style="width:130px">
+      <div class="spacer"></div>
+      <span class="lbl" id="range-info"></span>
+    </div>
+
+    <div class="stats" id="stats"></div>
+
+    <div id="view"></div>
+  </div>
+</div>
+
+<div class="drawer-mask" id="drawer-mask"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <h3 id="drawer-title">学生积分明细</h3>
+    <div class="spacer" style="flex:1"></div>
+    <button class="btn btn-sm" id="drawer-close">关闭</button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+'use strict';
+
+/* ==================================================================
+   状态
+   ================================================================== */
+const S = {
+  meta: null,
+  view: 'categories',
+  range: 'all',
+  from: '',
+  to: '',
+  cls: '',
+  search: '',
+  open: new Set(['violation', 'homework']),
+  events: {},          // cat -> {loading, list, total, truncated, error}
+  detail: null,
+  dirty: false,
+  saving: false,
+};
+
+const CAT_ORDER = ['violation','late','patrol','homework','exam','quiz','knowledge','note','points'];
+
+/* ==================================================================
+   工具
+   ================================================================== */
+const $ = s => document.querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+
+function esc(v){
+  return String(v === null || v === undefined ? '' : v)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function fmtPts(n){
+  const v = Math.round(Number(n || 0) * 10) / 10;
+  return (v > 0 ? '+' : '') + v;
+}
+function clsPts(n){
+  const v = Number(n || 0);
+  return v > 0 ? 'p' : (v < 0 ? 'n' : 'z');
+}
+function fmtTime(iso){
+  if(!iso) return '—';
+  const d = new Date(iso);
+  if(isNaN(d)) return iso;
+  const p = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function toast(msg, type){
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type || '');
+  el.textContent = msg;
+  $('#toasts').appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .25s'; }, 2400);
+  setTimeout(()=>el.remove(), 2750);
+}
+function qs(){
+  const parts = ['range=' + encodeURIComponent(S.range)];
+  if(S.range === 'custom'){ parts.push('from=' + encodeURIComponent(S.from), 'to=' + encodeURIComponent(S.to)); }
+  if(S.cls) parts.push('class=' + encodeURIComponent(S.cls));
+  return parts.join('&');
+}
+function catOf(key){ return (S.meta && S.meta.config.categories.find(c => c.key === key)) || null; }
+
+async function api(path, opts){
+  const res = await fetch(path, Object.assign({ headers: { 'Accept': 'application/json' } }, opts || {}));
+  if(res.status === 401){ showLogin(); throw new Error('NOAUTH'); }
+  const text = await res.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch(e) { throw new Error('返回内容不是 JSON：' + text.slice(0, 120)); }
+  if(!json || json.ok === false) throw new Error((json && json.error) || '请求失败');
+  return json;
+}
+
+/* ==================================================================
+   登录
+   ================================================================== */
+function showLogin(){
+  $('#login-wrap').classList.remove('hidden');
+  $('#app').classList.add('hidden');
+  setTimeout(()=>{ const el = $('#code'); if(el) el.focus(); }, 50);
+}
+function showApp(){
+  $('#login-wrap').classList.add('hidden');
+  $('#app').classList.remove('hidden');
+}
+
+async function doLogin(){
+  const code = $('#code').value.trim();
+  const err = $('#login-err');
+  err.textContent = '';
+  if(!code){ err.textContent = '请输入访问口令'; return; }
+  $('#btn-login').disabled = true;
+  try{
+    const res = await fetch('/api/login', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ code }),
+    });
+    const j = await res.json();
+    if(!res.ok || !j.ok){ err.textContent = j.error || '登录失败'; return; }
+    showApp();
+    await loadMeta();
+  }catch(e){
+    err.textContent = '无法连接服务：' + e.message;
+  }finally{
+    $('#btn-login').disabled = false;
+  }
+}
+
+async function doLogout(){
+  try { await fetch('/api/logout', { method:'POST' }); } catch(e) {}
+  S.meta = null; S.events = {}; S.dirty = false;
+  showLogin();
+}
+
+/* ==================================================================
+   数据加载
+   ================================================================== */
+async function loadMeta(silent){
+  if(!silent) $('#view').innerHTML = '<div class="loading"><span class="spin"></span>正在读取数据文件…</div>';
+  const j = await api('/api/meta?' + qs());
+  S.meta = j;
+  S.dirty = false;
+  // 班级下拉
+  const sel = $('#f-class');
+  const cur = S.cls;
+  sel.innerHTML = '<option value="">全部班级</option>' +
+    j.classes.map(c => `<option value="${esc(c)}"${c===cur?' selected':''}>${esc(c)}</option>`).join('');
+  render();
+}
+
+async function loadEvents(catKey, force){
+  const cache = S.events[catKey];
+  if(cache && !force && (cache.loading || cache.list)) return;
+  S.events[catKey] = { loading: true, list: [], total: 0 };
+  if(S.open.has(catKey)) render();
+  try{
+    const j = await api(`/api/events?cat=${encodeURIComponent(catKey)}&limit=400&` + qs());
+    S.events[catKey] = { loading: false, list: j.events, total: j.total, truncated: j.truncated };
+  }catch(e){
+    S.events[catKey] = { loading: false, list: [], total: 0, error: e.message };
+  }
+  render();
+}
+
+/* ==================================================================
+   渲染：概览
+   ================================================================== */
+function renderStats(){
+  const m = S.meta;
+  if(!m) return;
+  const t = m.totals;
+  const ruleCount = m.config.categories.reduce((n,c) => {
+    return n + (c.items ? c.items.length : (c.bands ? c.bands.length : (c.levels ? c.levels.length : 0)));
+  }, 0);
+  $('#stats').innerHTML = `
+    <div class="stat"><div class="lb">学生</div><div class="vl p">${t.students}<small>人</small></div></div>
+    <div class="stat"><div class="lb">参与计算的事件</div><div class="vl">${t.events.toLocaleString()}<small>条</small></div></div>
+    <div class="stat"><div class="lb">启用类别</div><div class="vl">${t.enabledCategories}<small>/ ${m.categories.length}</small></div></div>
+    <div class="stat"><div class="lb">规则条目</div><div class="vl">${ruleCount}<small>条</small></div></div>
+    <div class="stat"><div class="lb">试算积分合计</div><div class="vl ${t.points>=0?'s':'d'}">${fmtPts(t.points)}</div></div>
+    <div class="stat"><div class="lb">人均 / 最高 / 最低</div><div class="vl" style="font-size:15px">${t.avg} / ${t.max} / ${t.min}</div></div>`;
+
+  $('#brand-meta').innerHTML = `数据快照 ${fmtTime(m.snapshot.generatedAt)} · ${m.snapshot.counts.subjects} 个学科 · ${m.snapshot.counts.events.toLocaleString()} 条原始记录 · <span style="color:var(--text-3)">只读采集</span>`;
+  const r = m.range;
+  $('#range-info').textContent = (r.preset === 'custom' && (r.from || r.to))
+    ? `范围：${r.from || '不限'} ~ ${r.to || '不限'}`
+    : '范围：全部数据';
+}
+
+/* ==================================================================
+   渲染：分类采集
+   ================================================================== */
+function renderCategories(){
+  const m = S.meta;
+  const cats = m.categories.slice().sort((a,b) => CAT_ORDER.indexOf(a.key) - CAT_ORDER.indexOf(b.key));
+  const html = cats.map(c => {
+    const cfg = catOf(c.key);
+    const open = S.open.has(c.key);
+    return `
+    <section class="cat ${open?'open':''}" data-cat-card="${c.key}">
+      <div class="cat-head" data-act="toggle-cat" data-cat="${c.key}">
+        <div class="cat-ic ${esc(c.tone)}">${c.icon}</div>
+        <div style="min-width:0">
+          <div class="cat-name">${esc(c.name)}
+            <span class="pill ${c.enabled?'on':'off'}">${c.enabled?'计入积分':'不计分'}</span>
+            ${c.mode==='bands'?'<span class="pill">得分率分档</span>':''}
+            ${c.mode==='levels'?'<span class="pill">等级</span>':''}
+          </div>
+          <div class="cat-src">${esc(c.source)}</div>
+        </div>
+        <div class="cat-metrics">
+          <div class="metric"><div class="k">事件</div><div class="v">${c.events}</div></div>
+          <div class="metric"><div class="k">涉及学生</div><div class="v">${c.students}</div></div>
+          <div class="metric"><div class="k">该类积分</div><div class="v ${c.points>=0?'pos':'neg'}">${fmtPts(c.points)}</div></div>
+          <div class="metric"><div class="k">规则</div><div class="v">${c.ruleCount}</div></div>
+          <span class="caret">▼</span>
+        </div>
+      </div>
+      <div class="cat-body">
+        <div class="cat-desc">${esc(c.desc)}${c.ignoreRange?' <b>（不受时间范围筛选影响）</b>':''}${c.unmatched?' <span style="color:var(--warn)">有 '+c.unmatched+' 条命中「未列出的子项」，建议补充规则。</span>':''}</div>
+        ${renderRules(c, cfg)}
+        ${renderEvents(c.key)}
+      </div>
+    </section>`;
+  }).join('');
+  return html;
+}
+
+function renderRules(c, cfg){
+  if(!cfg) return '<div class="empty">规则配置缺失</div>';
+  const hits = c.hits || {};
+  const subs = c.subs || {};
+  const cnt = n => n ? `<span style="color:var(--text-2);font-weight:600">本期 ${n} 次</span>` : '';
+  const cell = (desc, n) => {
+    const d = desc ? esc(desc) : '';
+    const c2 = cnt(n);
+    return d && c2 ? `${d} · ${c2}` : (d || c2 || '');
+  };
+  const head = `
+    <div class="sec-title">规则设置
+      <span class="hint">${c.mode==='bands'?'按得分率从高到低匹配第一个满足的档位':(c.mode==='levels'?'按知识点掌握等级累计':'每个子项单独计分')} · 分值范围 -100 ~ 100</span>
+    </div>`;
+
+  let table = '';
+  if(c.mode === 'items'){
+    table = `
+      <table class="rules">
+        <thead><tr><th style="width:34%">子项</th><th>说明</th><th style="width:132px">分值</th><th style="width:64px" class="ctr">计入</th><th style="width:56px" class="ctr">操作</th></tr></thead>
+        <tbody>
+          ${cfg.items.map((it,idx) => `
+            <tr>
+              <td class="nm">${esc(it.label)}</td>
+              <td class="ds">${cell(catSubDesc(c.key, it.key), subs[it.key])}</td>
+              <td>
+                <div class="stepper">
+                  <button data-act="step" data-cat="${c.key}" data-kind="item" data-key="${esc(it.key)}" data-step="-1">−</button>
+                  <input type="number" class="${it.points>0?'pos':(it.points<0?'neg':'')}" data-pts data-cat="${c.key}" data-kind="item" data-key="${esc(it.key)}" value="${it.points}" step="1">
+                  <button data-act="step" data-cat="${c.key}" data-kind="item" data-key="${esc(it.key)}" data-step="1">+</button>
+                </div>
+              </td>
+              <td class="ctr"><label class="switch"><input type="checkbox" data-en data-cat="${c.key}" data-kind="item" data-key="${esc(it.key)}"${it.enabled?' checked':''}><span></span></label></td>
+              <td class="ctr"><button class="btn btn-sm btn-ghost" data-act="del-item" data-cat="${c.key}" data-key="${esc(it.key)}" title="删除该子项">✕</button></td>
+            </tr>`).join('')}
+          <tr style="background:#fbfcfe">
+            <td class="nm" style="color:var(--text-2)">未列出的子项</td>
+            <td class="ds">数据里出现但上面没配置的子项，按此分值兜底 ${cnt(hits.fallback)}</td>
+            <td>
+              <div class="stepper">
+                <button data-act="step" data-cat="${c.key}" data-kind="fallback" data-step="-1">−</button>
+                <input type="number" class="${cfg.fallback.points>0?'pos':(cfg.fallback.points<0?'neg':'')}" data-pts data-cat="${c.key}" data-kind="fallback" value="${cfg.fallback.points}" step="1">
+                <button data-act="step" data-cat="${c.key}" data-kind="fallback" data-step="1">+</button>
+              </div>
+            </td>
+            <td class="ctr"><label class="switch"><input type="checkbox" data-en data-cat="${c.key}" data-kind="fallback"${cfg.fallback.enabled?' checked':''}><span></span></label></td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="addrow">
+        <input type="text" data-add-item-input="${c.key}" placeholder="新增子项名称，如「${c.key==='violation'?'宿舍违纪':(c.key==='homework'?'缓交':'其他')}」">
+        <button class="btn btn-sm" data-act="add-item" data-cat="${c.key}">＋ 新增子项</button>
+        <button class="btn btn-sm" data-act="scan-missing" data-cat="${c.key}">从数据补齐子项</button>
+        <span class="note">新增后记得保存配置</span>
+      </div>`;
+  }
+
+  if(c.mode === 'bands'){
+    table = `
+      <table class="rules">
+        <thead><tr><th style="width:30%">得分率档位</th><th>说明</th><th style="width:132px">分值</th><th style="width:64px" class="ctr">计入</th><th style="width:56px" class="ctr">操作</th></tr></thead>
+        <tbody>
+          ${cfg.bands.map(b => `
+            <tr>
+              <td class="nm">${esc(b.label)}</td>
+              <td class="ds">${cell(b.min===0?'含所有低于上一档的情况':('得分率 ≥ '+b.min+'%（含）'), hits['band:'+b.min])}</td>
+              <td>
+                <div class="stepper">
+                  <button data-act="step" data-cat="${c.key}" data-kind="band" data-min="${b.min}" data-step="-1">−</button>
+                  <input type="number" class="${b.points>0?'pos':(b.points<0?'neg':'')}" data-pts data-cat="${c.key}" data-kind="band" data-min="${b.min}" value="${b.points}" step="1">
+                  <button data-act="step" data-cat="${c.key}" data-kind="band" data-min="${b.min}" data-step="1">+</button>
+                </div>
+              </td>
+              <td class="ctr"><label class="switch"><input type="checkbox" data-en data-cat="${c.key}" data-kind="band" data-min="${b.min}"${b.enabled?' checked':''}><span></span></label></td>
+              <td class="ctr">${cfg.bands.length>1?`<button class="btn btn-sm btn-ghost" data-act="del-band" data-cat="${c.key}" data-min="${b.min}" title="删除该档位">✕</button>`:''}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+      <div class="addrow">
+        <input type="number" data-add-band-min="${c.key}" placeholder="得分率下限，如 85" min="0" max="100" style="flex:0 0 160px">
+        <button class="btn btn-sm" data-act="add-band" data-cat="${c.key}">＋ 新增档位</button>
+        <span class="note">同一得分率只保留一个档位</span>
+      </div>`;
+  }
+
+  if(c.mode === 'levels'){
+    table = `
+      <table class="rules">
+        <thead><tr><th style="width:30%">掌握等级</th><th>说明</th><th style="width:132px">分值</th><th style="width:64px" class="ctr">计入</th></tr></thead>
+        <tbody>
+          ${cfg.levels.map(l => `
+            <tr>
+              <td class="nm">${esc(l.label)}</td>
+              <td class="ds">${cell(l.level>=4?'掌握较好，正分':(l.level===3?'基本达标，零分':'掌握薄弱，负分'), hits['level:'+l.level])}</td>
+              <td>
+                <div class="stepper">
+                  <button data-act="step" data-cat="${c.key}" data-kind="level" data-level="${l.level}" data-step="-1">−</button>
+                  <input type="number" class="${l.points>0?'pos':(l.points<0?'neg':'')}" data-pts data-cat="${c.key}" data-kind="level" data-level="${l.level}" value="${l.points}" step="1">
+                  <button data-act="step" data-cat="${c.key}" data-kind="level" data-level="${l.level}" data-step="1">+</button>
+                </div>
+              </td>
+              <td class="ctr"><label class="switch"><input type="checkbox" data-en data-cat="${c.key}" data-kind="level" data-level="${l.level}"${l.enabled?' checked':''}><span></span></label></td>
+            </tr>`).join('')}
+        </tbody>
+      </table>`;
+  }
+
+  return head + table;
+}
+
+function catSubDesc(key, sub){
+  if(key === 'homework'){
+    const d = { excellent:'优秀，额外加分', done:'按时完成', poor:'完成质量较差', late:'补交', leave:'请假（不计分）', miss:'缺交，扣分' };
+    return d[sub] || '作业状态';
+  }
+  if(key === 'note') return '学科老师的谈话 / 辅导记录';
+  if(key === 'points'){
+    const d = { homework:'作业评价产生的积分', class:'课堂表现类积分', extra:'额外奖励积分', draw:'抽奖 / 活动积分' };
+    return d[sub] || '仅作对照，默认不计分';
+  }
+  return '';   // 违纪 / 迟到 / 巡堂：子项名称已说明问题，只显示命中次数
+}
+
+function renderEvents(catKey){
+  const st = S.events[catKey];
+  if(!st || st.loading){
+    return `<div class="sec-title">数据明细 <span class="hint">正在加载…</span></div>
+      <div class="empty"><span class="spin" style="display:inline-block;vertical-align:-2px"></span> 读取中</div>`;
+  }
+  if(st.error){
+    return `<div class="sec-title">数据明细</div><div class="empty" style="color:var(--danger)">加载失败：${esc(st.error)}</div>`;
+  }
+  const list = st.list.filter(e => !S.search || e.student.indexOf(S.search) >= 0);
+  if(!list.length){
+    return `<div class="sec-title">数据明细</div><div class="empty">该范围内没有记录</div>`;
+  }
+  return `
+    <div class="sec-title">数据明细
+      <span class="hint">显示 ${list.length} / ${st.total} 条${st.truncated?'（最多展示 400 条，完整数据请导出 CSV）':''}</span>
+    </div>
+    <div class="ev-wrap">
+      <table class="ev">
+        <thead><tr><th style="width:88px">日期</th><th style="width:78px">学生</th><th style="width:64px">学科</th><th style="width:130px">事项</th><th>明细</th><th style="width:64px;text-align:right">分值</th></tr></thead>
+        <tbody>
+          ${list.map(e => `
+            <tr>
+              <td class="mono">${esc(e.date || '—')}</td>
+              <td>${esc(e.student)}</td>
+              <td class="mono">${esc(e.subject || '—')}</td>
+              <td>${esc(e.title || '')}</td>
+              <td style="color:var(--text-2)">${esc(e.detail || '')}</td>
+              <td class="pt ${clsPts(e.points)}">${e.enabled ? fmtPts(e.points) : '—'}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+/* ==================================================================
+   渲染：积分试算
+   ================================================================== */
+function renderScores(){
+  const m = S.meta;
+  const cats = m.categories.filter(c => c.enabled).sort((a,b)=>CAT_ORDER.indexOf(a.key)-CAT_ORDER.indexOf(b.key));
+  const rows = m.scores.filter(s => !S.search || s.name.indexOf(S.search) >= 0);
+  if(!rows.length) return `<div class="card"><div class="empty">没有匹配的学生</div></div>`;
+
+  return `
+    <div class="card">
+      <div class="card-head">
+        <h2>积分试算</h2>
+        <span class="sub">按当前规则实时折算 · 点行查看明细 · 仅试算，不写入主系统</span>
+        <div class="spacer" style="flex:1"></div>
+        <button class="btn btn-sm" data-act="export-points">⬇ 导出汇总 CSV</button>
+        <button class="btn btn-sm" data-act="export-events">⬇ 导出事件明细 CSV</button>
+      </div>
+      <div class="tbl-wrap">
+        <table class="grid">
+          <thead>
+            <tr>
+              <th style="width:44px">#</th><th>学生</th><th>班级</th>
+              ${cats.map(c => `<th style="text-align:right">${esc(c.name)}</th>`).join('')}
+              <th style="text-align:right">事件</th>
+              <th style="text-align:right">合计</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((s,i) => `
+              <tr data-act="student" data-name="${esc(s.name)}">
+                <td><span class="rank ${i<3?'t'+(i+1):''}">${i+1}</span></td>
+                <td style="font-weight:600">${esc(s.name)}${s.orphan?'<span class="pill" style="margin-left:6px">名册外</span>':''}</td>
+                <td style="color:var(--text-2)">${esc(s.class || '—')}</td>
+                ${cats.map(c => {
+                  const v = s.byCat[c.key] || 0;
+                  return `<td class="num ${v>0?'pos':(v<0?'neg':'zero')}">${v?fmtPts(v):'·'}</td>`;
+                }).join('')}
+                <td class="num zero">${s.eventCount}</td>
+                <td class="num total ${s.total>0?'pos':(s.total<0?'neg':'zero')}">${fmtPts(s.total)}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div style="padding:10px 17px;border-top:1px solid var(--border-2);font-size:12px;color:var(--text-3)">
+        合计 ${fmtPts(m.totals.points)} · 人均 ${m.totals.avg} · 正分 ${m.totals.posCount} 人 / 负分 ${m.totals.negCount} 人
+      </div>
+    </div>`;
+}
+
+/* ==================================================================
+   渲染：设置
+   ================================================================== */
+function renderSettings(){
+  const m = S.meta;
+  const g = m.config.global;
+  const files = m.snapshot.files;
+  return `
+    <div class="tip">
+      <b>独立运行，互不影响。</b>本后台是单独的服务（端口 8787）与单独的页面，只<b>读取</b>主系统的
+      <code>教学数据_*.json</code>，不会写入任何现有文件；积分规则保存在
+      <code>积分中心/积分配置.json</code>，归档在 <code>积分中心/采集快照/</code>，与主系统数据完全隔离。
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h2>全局设置</h2><span class="sub">作用于学生合计</span></div>
+        <div style="padding:6px 17px 16px">
+          <div class="form-row">
+            <div class="k">基础分<small>每位学生的起始分</small></div>
+            <div class="v"><input type="number" data-global="baseScore" value="${g.baseScore}" style="width:110px" step="1"></div>
+          </div>
+          <div class="form-row">
+            <div class="k">封顶分<small>留空表示不封顶</small></div>
+            <div class="v"><input type="number" data-global="capMax" value="${g.capMax===null?'':g.capMax}" style="width:110px" placeholder="不封顶"></div>
+          </div>
+          <div class="form-row">
+            <div class="k">保底分<small>留空表示不保底</small></div>
+            <div class="v"><input type="number" data-global="capMin" value="${g.capMin===null?'':g.capMin}" style="width:110px" placeholder="不保底"></div>
+          </div>
+          <div class="form-row">
+            <div class="k">配置版本<small>每次保存自动 +1</small></div>
+            <div class="v" style="color:var(--text-2);font-size:12.5px">
+              第 <b>${m.config.meta.rev}</b> 版 · ${m.config.meta.updatedAt?fmtTime(m.config.meta.updatedAt):'尚未保存过'}
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="k">配置操作</div>
+            <div class="v">
+              <button class="btn btn-sm" data-act="export-rules">⬇ 导出规则 JSON</button>
+              <button class="btn btn-sm" data-act="import-rules">⬆ 导入规则 JSON</button>
+              <button class="btn btn-sm" data-act="reset">↺ 恢复默认规则</button>
+              <input type="file" id="file-import" accept=".json" class="hidden">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>访问口令</h2><span class="sub">保护学生数据</span></div>
+        <div style="padding:6px 17px 16px">
+          <div class="form-row">
+            <div class="k">原口令</div>
+            <div class="v"><input type="password" id="code-old" placeholder="当前口令" style="width:160px"></div>
+          </div>
+          <div class="form-row">
+            <div class="k">新口令<small>至少 4 位</small></div>
+            <div class="v"><input type="password" id="code-new" placeholder="新口令" style="width:160px"></div>
+          </div>
+          <div class="form-row">
+            <div class="k"></div>
+            <div class="v"><button class="btn btn-sm btn-primary" data-act="change-code">保存新口令</button></div>
+          </div>
+          <div class="form-row">
+            <div class="k">采集归档<small>生成带快照的 JSON</small></div>
+            <div class="v">
+              <button class="btn btn-sm" data-act="archive">💾 归档本次采集</button>
+              <span style="font-size:11.5px;color:var(--text-3)">最近 ${m.archives.length} 次见下方</span>
+            </div>
+          </div>
+          ${m.archives.length? `<div class="form-row"><div class="k">最近归档</div><div class="v" style="flex-direction:column;align-items:flex-start;gap:4px">
+            ${m.archives.map(a=>`<span style="font-size:11.5px;color:var(--text-3)">${esc(a.name)} · ${(a.size/1024).toFixed(0)}KB</span>`).join('')}
+          </div></div>`:''}
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="card-head"><h2>数据来源（只读）</h2><span class="sub">快照时间 ${fmtTime(m.snapshot.generatedAt)}</span></div>
+      <div style="padding:12px 17px">
+        <div class="file-list">
+          ${files.map(f => `<div><span>${esc(f.label)} <span style="color:var(--text-3)">${esc(f.name)}</span></span><span>${(f.size/1024).toFixed(0)}KB · ${fmtTime(f.mtime)}</span></div>`).join('')}
+          <div><span>导师端 · 违纪 / 迟到 / 巡堂</span><span>教学数据_导师.json</span></div>
+        </div>
+        <div class="tip warn" style="margin:14px 0 0">
+          主系统写入落盘有约 400 毫秒延迟。若刚在主系统保存过数据，点「刷新数据」即可看到最新内容。
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ==================================================================
+   渲染：总入口
+   ================================================================== */
+function render(){
+  if(!S.meta) return;
+  renderStats();
+  const v = $('#view');
+  if(S.view === 'categories'){
+    $('#filters').classList.remove('hidden');
+    v.innerHTML = renderCategories();
+  } else if(S.view === 'scores'){
+    $('#filters').classList.remove('hidden');
+    v.innerHTML = renderScores();
+  } else {
+    $('#filters').classList.add('hidden');
+    v.innerHTML = renderSettings();
+  }
+  // 未展开的类别不预加载；已展开的按需拉取
+  S.open.forEach(k => {
+    if(S.view === 'categories' && !S.events[k]) loadEvents(k);
+  });
+  syncSaveBtn();
+}
+
+function syncSaveBtn(){
+  const b = $('#btn-save');
+  b.classList.toggle('dirty', S.dirty);
+  b.textContent = S.dirty ? '保存配置 •' : '保存配置';
+}
+
+/* ==================================================================
+   规则编辑
+   ================================================================== */
+function findCfg(catKey, kind, id){
+  const c = catOf(catKey);
+  if(!c) return null;
+  if(kind === 'item') return c.items.find(i => String(i.key) === String(id));
+  if(kind === 'fallback') return c.fallback;
+  if(kind === 'band') return c.bands.find(b => String(b.min) === String(id));
+  if(kind === 'level') return c.levels.find(l => String(l.level) === String(id));
+  return null;
+}
+
+function setPoints(el, val){
+  const catKey = el.dataset.cat, kind = el.dataset.kind;
+  const id = el.dataset.key || el.dataset.min || el.dataset.level;
+  const t = findCfg(catKey, kind, id);
+  if(!t) return;
+  const v = Math.max(-100, Math.min(100, Number(val)));
+  if(!Number.isFinite(v)) return;
+  t.points = v;
+  S.dirty = true;
+  el.classList.remove('pos','neg');
+  if(v > 0) el.classList.add('pos'); else if(v < 0) el.classList.add('neg');
+  syncSaveBtn();
+}
+
+function markDirty(){ S.dirty = true; syncSaveBtn(); }
+
+/* ==================================================================
+   事件绑定（统一委托）
+   ================================================================== */
+document.addEventListener('click', async ev => {
+  const el = ev.target.closest('[data-act]');
+  if(!el) return;
+  const act = el.dataset.act;
+  const catKey = el.dataset.cat || '';
+
+  if(act === 'toggle-cat'){
+    if(S.open.has(catKey)) S.open.delete(catKey); else S.open.add(catKey);
+    const card = el.closest('.cat');
+    if(card) card.classList.toggle('open', S.open.has(catKey));
+    if(S.open.has(catKey)) loadEvents(catKey);
+    return;
+  }
+
+  if(act === 'step'){
+    const dir = Number(el.dataset.step);
+    const kind = el.dataset.kind;
+    const id = el.dataset.key || el.dataset.min || el.dataset.level;
+    const t = findCfg(catKey, kind, id);
+    if(!t) return;
+    const next = Math.max(-100, Math.min(100, Number(t.points || 0) + dir));
+    t.points = next;
+    const input = el.parentElement.querySelector('input[data-pts]');
+    if(input){
+      input.value = next;
+      input.classList.remove('pos','neg');
+      if(next > 0) input.classList.add('pos'); else if(next < 0) input.classList.add('neg');
+    }
+    markDirty();
+    return;
+  }
+
+  if(act === 'add-item'){
+    const input = document.querySelector(`[data-add-item-input="${catKey}"]`);
+    const name = (input && input.value || '').trim();
+    if(!name){ toast('请先填写子项名称', 'err'); return; }
+    const c = catOf(catKey);
+    if(!c) return;
+    if(c.items.some(i => i.key === name || i.label === name)){ toast('该子项已存在', 'err'); return; }
+    c.items.push({ key: name, label: name, points: Number(c.fallback.points || 0), enabled: true });
+    markDirty();
+    render();
+    toast('已新增子项：' + name);
+    return;
+  }
+
+  if(act === 'del-item'){
+    const key = el.dataset.key;
+    const c = catOf(catKey);
+    if(!c) return;
+    if(!confirm(`确定删除子项「${key}」？\n删除后该子项的记录将按「未列出的子项」分值计算。`)) return;
+    c.items = c.items.filter(i => String(i.key) !== String(key));
+    markDirty();
+    render();
+    return;
+  }
+
+  if(act === 'scan-missing'){
+    try{
+      const j = await api(`/api/events?cat=${encodeURIComponent(catKey)}&limit=4000&` + qs());
+      const c = catOf(catKey);
+      const have = new Set(c.items.map(i => String(i.key)));
+      const add = [];
+      j.events.forEach(e => { if(e.sub && !have.has(String(e.sub))){ have.add(String(e.sub)); add.push(String(e.sub)); } });
+      if(!add.length){ toast('数据里没有新的子项'); return; }
+      add.forEach(sub => c.items.push({ key: sub, label: sub, points: Number(c.fallback.points || 0), enabled: true }));
+      markDirty();
+      render();
+      toast('已从数据补齐 ' + add.length + ' 个子项');
+    }catch(e){ toast('补齐失败：' + e.message, 'err'); }
+    return;
+  }
+
+  if(act === 'add-band'){
+    const input = document.querySelector(`[data-add-band-min="${catKey}"]`);
+    const min = Number(input && input.value);
+    if(!Number.isFinite(min) || min < 0 || min > 100){ toast('请填写 0-100 的得分率下限', 'err'); return; }
+    const c = catOf(catKey);
+    if(c.bands.some(b => Number(b.min) === min)){ toast('该档位已存在', 'err'); return; }
+    c.bands.push({ min, label: `得分率 ≥ ${min}%`, points: 0, enabled: true });
+    c.bands.sort((a,b) => b.min - a.min);
+    markDirty();
+    render();
+    return;
+  }
+
+  if(act === 'del-band'){
+    const min = Number(el.dataset.min);
+    const c = catOf(catKey);
+    if(c.bands.length <= 1){ toast('至少保留一个档位', 'err'); return; }
+    if(!confirm(`确定删除「得分率 ≥ ${min}%」这一档？`)) return;
+    c.bands = c.bands.filter(b => Number(b.min) !== min);
+    markDirty();
+    render();
+    return;
+  }
+
+  if(act === 'student'){
+    openDetail(el.dataset.name);
+    return;
+  }
+
+  if(act === 'export-points'){ location.href = '/api/export?type=points&' + qs(); return; }
+  if(act === 'export-events'){ location.href = '/api/export?type=events&' + qs(); return; }
+  if(act === 'export-rules'){ location.href = '/api/export?type=rules'; return; }
+  if(act === 'import-rules'){ $('#file-import').click(); return; }
+
+  if(act === 'reset'){
+    if(!confirm('恢复默认规则？将覆盖当前所有分值设置（会先自动备份旧配置）。')) return;
+    try{
+      const j = await api('/api/config/reset', { method:'POST' });
+      S.meta.config = j.config;
+      S.dirty = false;
+      S.events = {};
+      toast('已恢复默认规则（第 ' + j.config.meta.rev + ' 版）', 'ok');
+      await loadMeta(true);
+    }catch(e){ toast('恢复失败：' + e.message, 'err'); }
+    return;
+  }
+
+  if(act === 'change-code'){
+    const oldCode = $('#code-old').value.trim();
+    const newCode = $('#code-new').value.trim();
+    if(!oldCode || !newCode){ toast('请填写原口令与新口令', 'err'); return; }
+    try{
+      await api('/api/code', { method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ old: oldCode, next: newCode }) });
+      $('#code-old').value = ''; $('#code-new').value = '';
+      toast('访问口令已更新', 'ok');
+    }catch(e){ toast('修改失败：' + e.message, 'err'); }
+    return;
+  }
+
+  if(act === 'archive'){
+    try{
+      const j = await api('/api/archive', { method:'POST' });
+      toast('已归档：' + j.file + '（' + j.totals.students + ' 人 / ' + j.totals.events + ' 条）', 'ok');
+      await loadMeta(true);
+    }catch(e){ toast('归档失败：' + e.message, 'err'); }
+    return;
+  }
+});
+
+document.addEventListener('input', ev => {
+  const t = ev.target;
+  if(t.hasAttribute('data-pts')){ setPoints(t, t.value === '' ? 0 : Number(t.value)); return; }
+  if(t.hasAttribute('data-global')){
+    const key = t.dataset.global;
+    const c = S.meta.config;
+    if(key === 'baseScore') c.global.baseScore = Number(t.value) || 0;
+    else c.global[key] = t.value === '' ? null : Number(t.value);
+    markDirty();
+    return;
+  }
+  if(t.id === 'f-search'){
+    S.search = t.value.trim();
+    render();
+    return;
+  }
+});
+
+document.addEventListener('change', ev => {
+  const t = ev.target;
+  if(t.hasAttribute('data-en')){
+    const kind = t.dataset.kind;
+    const id = t.dataset.key || t.dataset.min || t.dataset.level;
+    const target = findCfg(t.dataset.cat, kind, id);
+    if(target){ target.enabled = t.checked; markDirty(); toast(t.checked ? '已启用' : '已停用'); }
+    return;
+  }
+  if(t.id === 'f-class'){ S.cls = t.value; S.events = {}; loadMeta(true).catch(e=>toast('加载失败：'+e.message,'err')); return; }
+  if(t.id === 'f-from' || t.id === 'f-to'){
+    S.from = $('#f-from').value; S.to = $('#f-to').value;
+    S.events = {};
+    loadMeta(true).catch(e=>toast('加载失败：'+e.message,'err'));
+    return;
+  }
+  if(t.id === 'file-import'){
+    const f = t.files && t.files[0];
+    if(!f) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try{
+        const cfg = JSON.parse(String(reader.result));
+        const j = await api('/api/config', { method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ config: cfg, by: '导入规则' }) });
+        S.meta.config = j.config;
+        S.dirty = false;
+        S.events = {};
+        await loadMeta(true);
+        toast('规则已导入（第 ' + j.config.meta.rev + ' 版）', 'ok');
+      }catch(e){ toast('导入失败：' + e.message, 'err'); }
+    };
+    reader.readAsText(f, 'utf-8');
+    t.value = '';
+    return;
+  }
+});
+
+/* 选项卡与时间范围 */
+document.addEventListener('click', ev => {
+  const tab = ev.target.closest('[data-tab]');
+  if(tab){
+    S.view = tab.dataset.tab;
+    $$('.tab').forEach(b => b.classList.toggle('active', b === tab));
+    render();
+    return;
+  }
+  const rb = ev.target.closest('#seg-range button');
+  if(rb){
+    S.range = rb.dataset.range;
+    $$('#seg-range button').forEach(b => b.classList.toggle('active', b === rb));
+    $('#custom-range').classList.toggle('hidden', S.range !== 'custom');
+    S.events = {};
+    if(S.range !== 'custom') loadMeta(true).catch(e=>toast('加载失败：'+e.message,'err'));
+    return;
+  }
+});
+
+/* 顶栏按钮 */
+$('#btn-login').addEventListener('click', doLogin);
+$('#code').addEventListener('keydown', e => { if(e.key === 'Enter') doLogin(); });
+$('#btn-refresh').addEventListener('click', async () => {
+  S.events = {};
+  toast('正在重新读取数据…');
+  try{ await loadMeta(true); toast('数据已刷新', 'ok'); }catch(e){ toast('刷新失败：' + e.message, 'err'); }
+});
+$('#btn-save').addEventListener('click', async () => {
+  if(S.saving) return;
+  S.saving = true;
+  const btn = $('#btn-save');
+  btn.disabled = true;
+  try{
+    const j = await api('/api/config', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ config: S.meta.config, by: '积分中心' }) });
+    S.meta.config = j.config;
+    S.dirty = false;
+    S.events = {};
+    await loadMeta(true);
+    toast('配置已保存（第 ' + j.config.meta.rev + ' 版）', 'ok');
+  }catch(e){
+    toast('保存失败：' + e.message, 'err');
+  }finally{
+    S.saving = false;
+    btn.disabled = false;
+    syncSaveBtn();
+  }
+});
+$('#btn-archive').addEventListener('click', async () => {
+  try{
+    const j = await api('/api/archive', { method:'POST' });
+    toast('已归档：' + j.file, 'ok');
+  }catch(e){ toast('归档失败：' + e.message, 'err'); }
+});
+$('#btn-logout').addEventListener('click', doLogout);
+
+/* 抽屉 */
+$('#drawer-close').addEventListener('click', closeDetail);
+$('#drawer-mask').addEventListener('click', closeDetail);
+
+async function openDetail(name){
+  const mask = $('#drawer-mask'), dr = $('#drawer');
+  $('#drawer-title').textContent = name + ' · 积分明细';
+  $('#drawer-body').innerHTML = '<div class="loading"><span class="spin"></span>加载中…</div>';
+  mask.classList.add('show'); dr.classList.add('show');
+  try{
+    const j = await api(`/api/student?name=${encodeURIComponent(name)}&` + qs());
+    const s = j.student;
+    const cats = S.meta.categories.filter(c => c.enabled).sort((a,b)=>CAT_ORDER.indexOf(a.key)-CAT_ORDER.indexOf(b.key));
+    const groups = j.groups || {};
+    $('#drawer-body').innerHTML = `
+      <div class="dr-sum">
+        <div class="b"><div class="k">试算合计</div><div class="v ${s.total>0?'pos':(s.total<0?'neg':'')}">${fmtPts(s.total)}</div></div>
+        <div class="b"><div class="k">事件数</div><div class="v">${s.eventCount}</div></div>
+        <div class="b"><div class="k">班级</div><div class="v" style="font-size:13px;font-weight:600;padding-top:5px">${esc(s.class || '—')}</div></div>
+      </div>
+      <div style="font-size:12px;color:var(--text-3);margin-bottom:14px">参与学科：${esc((s.subjects||[]).join('、') || '—')}</div>
+      ${cats.map(c => {
+        const list = groups[c.key] || [];
+        if(!list.length) return '';
+        const sum = list.reduce((n,e)=>n+(e.enabled?e.points:0), 0);
+        return `
+          <div class="dr-group">
+            <h4>${c.icon} ${esc(c.name)} <span class="pill">${list.length} 条</span>
+              <span style="margin-left:auto;color:${sum>0?'var(--success)':(sum<0?'var(--danger)':'var(--text-3)')}">${fmtPts(sum)}</span></h4>
+            ${list.slice(0, 60).map(e => `
+              <div class="dr-item">
+                <span class="d">${esc(e.date || '—')}</span>
+                <span class="x">${esc(e.subject?('['+e.subject+'] '):'')}${esc(e.title || '')}${e.detail?' · '+esc(e.detail):''}</span>
+                <span class="p ${e.points>0?'pos':(e.points<0?'neg':'')}">${e.enabled?fmtPts(e.points):'—'}</span>
+              </div>`).join('')}
+            ${list.length>60?`<div style="font-size:11.5px;color:var(--text-3);padding:4px 0">仅显示最近 60 条，共 ${list.length} 条</div>`:''}
+          </div>`;
+      }).join('') || '<div class="empty">该范围内没有记录</div>'}
+    `;
+  }catch(e){
+    $('#drawer-body').innerHTML = `<div class="empty" style="color:var(--danger)">加载失败：${esc(e.message)}</div>`;
+  }
+}
+
+function closeDetail(){
+  $('#drawer-mask').classList.remove('show');
+  $('#drawer').classList.remove('show');
+}
+
+/* 启动 */
+(async function boot(){
+  try{
+    const res = await fetch('/api/health');
+    const j = await res.json();
+    if(!j.ok) throw new Error('服务异常');
+  }catch(e){
+    $('#brand-meta').textContent = '无法连接积分中心服务';
+  }
+  try{
+    await loadMeta();
+    showApp();
+  }catch(e){
+    if(e.message !== 'NOAUTH') console.error(e);
+    showLogin();
+  }
+})();
+</script>
+</body>
+</html>

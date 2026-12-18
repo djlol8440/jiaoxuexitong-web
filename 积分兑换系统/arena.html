@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>学风擂台 · 积分成长中心</title>
+<link rel="stylesheet" href="/css/app.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
+<style>
+  .ar-body { min-height: 100vh; background: #f5f6fb; color: #1f2937; }
+  .ar-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 16px 26px; background: #fff; border-bottom: 1px solid #e8ecf4; }
+  .ar-brand { display: flex; align-items: center; gap: 12px; }
+  .ar-logo { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center;
+    font-size: 24px; background: linear-gradient(135deg, #6366f1, #a855f7); color: #fff; }
+  .ar-brand h1 { margin: 0; font-size: 20px; letter-spacing: .5px; }
+  .ar-brand p { margin: 3px 0 0; font-size: 12.5px; color: #64748b; }
+  .ar-tools { margin-left: auto; display: flex; gap: 8px; }
+  .ar-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 9px 15px; border-radius: 10px; font-size: 13.5px; font-weight: 700;
+    font-family: inherit; cursor: pointer; text-decoration: none; border: 1px solid #e5e7eb;
+    background: #fff; color: #475569; }
+  .ar-btn:hover { border-color: #a5b4fc; color: #4f46e5; }
+  .ar-tabs { display: flex; gap: 8px; padding: 18px 26px 0; max-width: 1180px; margin: 0 auto; }
+  .ar-tab { padding: 10px 20px; border: 1px solid #e5e7eb; border-radius: 11px 11px 0 0;
+    background: #eef1f8; color: #64748b; font: 700 14px inherit; cursor: pointer; }
+  .ar-tab.on { background: #fff; color: #4f46e5; border-bottom-color: #fff; }
+  .ar-tabx { padding: 10px 20px; border: 1px solid #e5e7eb; border-radius: 11px 11px 0 0; background: #eef1f8; color: #4f46e5; font-weight: 700; font-size: 14px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+  .ar-tabx:hover { background: #fff; }
+  .ar-policy { margin: 16px 0 0; padding: 10px 14px; border-radius: 11px; font-size: 12.5px; font-weight: 600; line-height: 1.7; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; }
+  .ar-main { max-width: 1180px; margin: 0 auto; padding: 0 26px 40px; }
+  .ar-rule { margin: 16px 0; padding: 12px 16px; border-radius: 12px; font-size: 13px; line-height: 1.8;
+    background: #eef2ff; border: 1px solid #e0e7ff; color: #4338ca; }
+  .ar-card { background: #fff; border: 1px solid #e8ecf4; border-radius: 16px;
+    padding: 18px 20px; margin-bottom: 18px; box-shadow: 0 8px 26px -22px rgba(30, 41, 59, .6); }
+  .ar-card-h { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .ar-card-h h2 { margin: 0; font-size: 16px; }
+  .ar-pill { font-size: 12px; color: #64748b; background: #f1f5f9;
+    border-radius: 20px; padding: 4px 10px; }
+  .ar-pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 12px; }
+  .ar-pair { display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+    border: 1px solid #eef2f7; border-radius: 13px; background: #fcfdff; }
+  .ar-side { flex: 1; min-width: 0; }
+  .ar-side.b { text-align: right; }
+  .ar-nm { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ar-pt { font-size: 12.5px; color: #64748b; margin-top: 3px; }
+  .ar-side.lead .ar-nm { color: #dc2626; }
+  .ar-side.lead .ar-pt { color: #dc2626; font-weight: 700; }
+  .ar-mid { flex: 0 0 auto; text-align: center; min-width: 76px; }
+  .ar-vs { font-size: 12px; font-weight: 800; color: #94a3b8; margin-bottom: 5px; }
+  .ar-crown { font-size: 12px; }
+  .ar-tag { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 6px;
+    background: #dcfce7; color: #15803d; font-weight: 700; }
+  .ar-tag.draw { background: #f1f5f9; color: #64748b; }
+  .ar-tag.both { background: #ede9fe; color: #6d28d9; }
+  .ar-tag.extra { background: #fef3c7; color: #b45309; }
+  .ar-chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 150px; overflow: auto; }
+  .ar-chip { border: 1px solid #e5e7eb; border-radius: 999px; background: #fff; color: #334155;
+    padding: 5px 11px; font: inherit; font-size: 12.5px; cursor: pointer; }
+  .ar-chip.off { background: #f1f5f9; color: #94a3b8; border-style: dashed; text-decoration: line-through; }
+  .ar-empty { padding: 26px 0; text-align: center; color: #94a3b8; font-size: 13.5px; }
+  .ar-bye { margin-top: 12px; font-size: 12.5px; color: #64748b; }
+  .ar-building { margin-top: 16px; padding: 60px 20px; text-align: center; background: #fff;
+    border: 1px dashed #d8deea; border-radius: 16px; }
+  .ar-building .ico { font-size: 46px; display: block; margin-bottom: 12px; }
+  .ar-building h2 { margin: 0 0 8px; font-size: 19px; }
+  .ar-building p { margin: 0; color: #64748b; font-size: 13.5px; line-height: 1.8; }
+  /* ===== 结算 / 设置弹窗 ===== */
+  .ar-mask { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center;
+    justify-content: center; padding: 16px; background: rgba(15, 23, 42, .46); }
+  .ar-mask[hidden] { display: none; }
+  .ar-dlg { width: 100%; max-width: 470px; max-height: 88vh; overflow: auto; background: #fff;
+    border-radius: 16px; box-shadow: 0 30px 80px -30px rgba(15, 23, 42, .65); }
+  .ar-dlg-h { display: flex; align-items: center; justify-content: space-between;
+    padding: 15px 18px; border-bottom: 1px solid #eef2f7; }
+  .ar-dlg-h h3 { margin: 0; font-size: 16px; }
+  .ar-dlg-x { border: 0; background: transparent; color: #94a3b8; font-size: 22px;
+    line-height: 1; cursor: pointer; padding: 0 4px; }
+  .ar-dlg-b { padding: 16px 18px 20px; display: grid; gap: 14px; }
+  .ar-f { display: grid; gap: 6px; font-size: 13px; color: #475569; }
+  .ar-f input, .ar-f select, .ar-f textarea { width: 100%; box-sizing: border-box;
+    padding: 9px 11px; border: 1px solid #e5e7eb; border-radius: 9px;
+    font: inherit; font-size: 13.5px; color: #1f2937; background: #fff; }
+  .ar-f textarea { resize: vertical; line-height: 1.65; }
+  .ar-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ar-sec { border-top: 1px dashed #eef2f7; padding-top: 14px; display: grid; gap: 12px; }
+  .ar-sec-t { font-size: 13px; font-weight: 800; color: #4f46e5; }
+  .ar-chk { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #475569; }
+  .ar-chk input { width: auto; }
+  .ar-btn.primary { color: #fff; border-color: transparent;
+    background: linear-gradient(135deg, #6366f1, #a855f7); }
+  [hidden] { display: none !important; }
+
+  /* ===== 每日竞猜 ===== */
+  .qz-img-wrap { margin-bottom: 14px; text-align: center; }
+  .qz-img-wrap img { max-width: 100%; border-radius: 12px; border: 1px solid #eef2f7; }
+  .qz-opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+  .qz-opt { display: grid; gap: 4px; justify-items: center; padding: 12px 8px;
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; font: inherit; cursor: pointer; }
+  .qz-opt b { font-size: 19px; color: #4f46e5; }
+  .qz-opt span { font-size: 12px; color: #64748b; }
+  .qz-opt.on { border-color: #6366f1; background: #eef2ff; box-shadow: inset 0 0 0 2px #e0e7ff; }
+  .qz-opt:disabled { opacity: .55; cursor: not-allowed; }
+  .qz-opt.right { border-color: #16a34a; background: #dcfce7; }
+  .qz-opt.wrong { border-color: #dc2626; background: #fee2e2; }
+  .qz-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .qz-form input { flex: 1; min-width: 180px; padding: 9px 11px; border: 1px solid #e5e7eb;
+    border-radius: 9px; font: inherit; font-size: 13.5px; color: #1f2937; }
+  .qz-tip { margin-top: 10px; font-size: 13px; line-height: 1.85; color: #475569; }
+  .qz-pool { display: flex; align-items: baseline; gap: 6px; margin-bottom: 14px;
+    padding: 12px 16px; border-radius: 13px; background: linear-gradient(135deg, #fffbeb, #fef3c7);
+    border: 1px solid #fde68a; }
+  .qz-pool .lb { font-size: 13px; font-weight: 700; color: #92400e; }
+  .qz-pool b { font-size: 30px; line-height: 1; font-weight: 800; color: #b45309; font-variant-numeric: tabular-nums; }
+  .qz-pool .u { font-size: 13px; color: #a8895a; }
+  .qz-pool .sub { margin-left: auto; font-size: 12px; color: #a8895a; }
+  .qt-list { display: flex; flex-direction: column; gap: 10px; }
+  .qt-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid #e8ecf4; border-radius: 12px; background: #fbfcfe; }
+  .qt-item .ic { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-size: 20px; background: #eef2ff; }
+  .qt-item .info { flex: 1; min-width: 0; }
+  .qt-item .t { font-weight: 700; font-size: 14px; color: #1f2937; }
+  .qt-item .d { font-size: 12px; color: #64748b; margin-top: 2px; }
+  .qt-item .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .qt-item .acts button { border: 1px solid #c7d2fe; background: #fff; color: #4f46e5; font-weight: 700; font-size: 12.5px; padding: 6px 10px; border-radius: 9px; cursor: pointer; }
+  .qt-item .acts button:hover:not([disabled]) { background: #eef2ff; }
+  .qt-item .acts button[disabled] { opacity: .45; cursor: not-allowed; }
+  .qt-item .wait { font-size: 12px; font-weight: 700; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; padding: 3px 8px; border-radius: 999px; }
+  .qt-mine { display: flex; flex-direction: column; gap: 6px; }
+  .qt-mrow { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px dashed #eef2f7; font-size: 13px; color: #334155; }
+  .qt-mrow .st { margin-left: auto; font-weight: 700; }
+  .qt-mrow .st.win { color: #059669; }
+  .qt-mrow .st.lose { color: #dc2626; }
+  .qt-mrow .st.pending { color: #b45309; }
+  .qz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 920px) { .qz-grid { grid-template-columns: 1fr; } }
+  .qz-qcard { margin-bottom: 0; }
+  .qz-qcard .qz-img-wrap { margin-bottom: 10px; }
+  .qz-qcard .qz-opt { width: 100%; }
+  .qz-qtag { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #eef2ff; color: #4f46e5; }
+  .qz-qtag.done { background: #ecfdf5; color: #059669; }
+  .qz-qbtn { width: 100%; margin-top: 10px; }
+  .qz-qbtn[disabled] { opacity: .45; cursor: not-allowed; }
+  .qz-qcard .qz-opt[disabled] { opacity: .5; cursor: not-allowed; }
+  .qz-rank { display: flex; flex-direction: column; gap: 4px; }
+  .qz-rank-row { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 8px;
+    padding: 7px 8px; border-bottom: 1px dashed #eef2f7; font-size: 13px; color: #334155; }
+  .qz-rank-row .r { text-align: center; font-weight: 800; color: #94a3b8; }
+  .qz-rank-row.top .r { color: #d97706; }
+  .qz-rank-row.h { font-size: 11.5px; color: #94a3b8; font-weight: 700; border-bottom: 1px solid #e8ecf4; }
+  .qz-rank-row .c i { font-style: normal; font-weight: 600; font-size: 11.5px; color: #94a3b8; margin-left: 2px; }
+  .qz-rank-row .p { text-align: right; font-weight: 800; color: #b45309; font-variant-numeric: tabular-nums; }
+  .qz-rank-row { grid-template-columns: 26px 1fr 96px 54px; }
+  .qz-hist { display: flex; flex-direction: column; gap: 8px; }
+  .qz-hist-item { border: 1px solid #e8ecf4; border-radius: 11px; overflow: hidden; background: #fbfcfe; }
+  .qz-hist-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; cursor: pointer; font-size: 13px; }
+  .qz-hist-row:hover { background: #f5f7ff; }
+  .qz-hist-row b { font-weight: 800; color: #334155; }
+  .qz-hist-row .meta { color: #64748b; font-size: 12px; }
+  .qz-hist-row .go { margin-left: auto; color: #94a3b8; font-size: 12px; white-space: nowrap; }
+  .qz-hist-body { padding: 10px 12px 12px; border-top: 1px dashed #e8ecf4; font-size: 12.5px; color: #475569; line-height: 1.85; }
+  .qz-hist-body img { max-width: 100%; border-radius: 9px; border: 1px solid #e5e7eb; margin-bottom: 8px; cursor: zoom-in; }
+  .qz-hist-body .me { color: #4f46e5; font-weight: 700; }
+  .qz-rank-row .c { font-weight: 800; color: #4f46e5; }
+  .qz-card-gap { margin-top: 16px; }
+  .qz-picks-h { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-top: 14px; font-size: 12.5px; font-weight: 800; color: #334155; }
+  .qz-picks-h span { font-weight: 600; color: #94a3b8; }
+  .qz-picks { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; max-height: 150px; overflow: auto; }
+  .qz-pick { padding: 6px 12px; border-radius: 999px; border: 1px solid #e5e7eb; background: #fbfcfe;
+    font: 700 13px inherit; color: #475569; cursor: pointer; }
+  .qz-pick:hover { border-color: #c7d2fe; color: #4f46e5; }
+  .qz-pick.on { background: #eef2ff; border-color: #a5b4fc; color: #4338ca; }
+  .qz-tip.ok { color: #15803d; }
+  .qz-tip.err { color: #dc2626; }
+  .qz-winners { display: flex; flex-wrap: wrap; gap: 8px; }
+  .qz-win { padding: 6px 10px; font-size: 13px; background: #f8fafc;
+    border: 1px solid #e8ecf4; border-radius: 10px; }
+  .qz-win.first { background: #fef3c7; border-color: #fde68a; color: #b45309; font-weight: 700; }
+  @media (max-width: 640px) { .qz-opts { grid-template-columns: repeat(2, 1fr); } }
+  .ar-hint { margin: -4px 0 0; font-size: 12.5px; color: #64748b; line-height: 1.7; }
+  .ar-msg { min-height: 18px; font-size: 13px; }
+  .ar-msg.ok { color: #15803d; }
+  .ar-msg.err { color: #dc2626; }
+
+  @media (max-width: 640px) {
+    .ar-head { padding: 12px 14px; } .ar-tabs { padding: 14px 14px 0; }
+    .ar-main { padding: 0 14px 30px; } .ar-pairs { grid-template-columns: 1fr; }
+    .ar-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body class="ar-body">
+
+<header class="ar-head">
+  <div class="ar-brand">
+    <span class="ar-logo">⚔️</span>
+    <div><h1 id="arTitle">学风擂台</h1><p id="arSub">每周随机匹配 · 违纪少者胜 · 胜者 +5 分</p></div>
+  </div>
+  <div class="ar-tools">
+    <a class="ar-btn" href="/board.html">← 返回积分墙</a>
+    <button class="ar-btn" id="arRefresh" type="button">↻ 刷新</button>
+    <button class="ar-btn" id="arAdmin" type="button">⚙️ 结算 / 设置</button>
+  </div>
+</header>
+
+<div class="ar-tabs">
+  <button class="ar-tab on" data-tab="study" type="button">⚔️ 学风擂台</button>
+  <button class="ar-tab" data-tab="quiz" type="button">🎯 每日竞猜</button>
+  <button class="ar-tab" data-tab="quest" type="button">🏅 任务挑战</button>
+  <a class="ar-tabx" href="/math.html">🧮 心算对决</a>
+  <button class="ar-tab" data-tab="other" type="button">🏗 其他擂台</button>
+</div>
+
+<main class="ar-main">
+  <div class="ar-policy">⚠️ 积分仅限本人使用，禁止借用账号或代刷他人积分；违规按违纪处理并取消奖励资格。</div>
+  <section id="tabStudy">
+    <div class="ar-rule" id="arRule">正在读取擂台规则…</div>
+    <div class="ar-card">
+      <div class="ar-card-h"><h2>本周对阵</h2><span class="ar-pill" id="arWeek">—</span></div>
+      <div class="ar-pairs" id="arPairs"><div class="ar-empty">加载中…</div></div>
+      <div class="ar-bye" id="arBye"></div>
+    </div>
+    <div class="ar-card">
+      <div class="ar-card-h"><h2>上一周赛果</h2><span class="ar-pill" id="arLast">—</span></div>
+      <div class="ar-pairs" id="arResults"><div class="ar-empty">暂无已结算的赛果</div></div>
+    </div>
+  </section>
+
+  <section id="tabQuiz" hidden>
+    <div class="ar-rule" id="qzRule">正在读取竞猜规则…</div>
+
+    <div class="ar-card">
+      <div class="ar-card-h"><h2>选择学生</h2><span class="ar-pill" id="qzStatus">—</span></div>
+      <div class="qz-form">
+        <input id="qzName" list="qzNames" placeholder="输入或点选学生姓名" autocomplete="off">
+        <datalist id="qzNames"></datalist>
+        <button class="ar-btn" id="qzSwitch" type="button" hidden>👤 切换学生</button>
+      </div>
+      <div class="qz-picks-h">👤 点姓名直接切换学生<span id="qzPickTip"></span></div>
+      <div class="qz-picks" id="qzPicks"></div>
+      <div class="qz-tip" id="qzTip"></div>
+    </div>
+
+    <div class="qz-grid" id="qzGrid"></div>
+
+    <div class="ar-card">
+      <div class="ar-card-h"><h2>答题榜单</h2><span class="ar-pill" id="qzRankTag">—</span></div>
+      <div class="qz-rank" id="qzRank"><span class="qz-tip">加载中…</span></div>
+    </div>
+
+    <div class="ar-card">
+      <div class="ar-card-h"><h2>往期题目</h2><span class="ar-pill" id="qzHistTag">—</span></div>
+      <div class="qz-hist" id="qzHist"><span class="qz-tip">加载中…</span></div>
+    </div>
+  </section>
+
+  <section id="tabQuest" hidden>
+    <div class="ar-rule" id="qtRule">正在读取规则…</div>
+
+    <div class="ar-card">
+      <div class="ar-card-h"><h2>选择学生</h2><span class="ar-pill" id="qtStatus">—</span></div>
+      <div class="qz-form">
+        <input id="qtName" list="qtNames" placeholder="输入或点选学生姓名" autocomplete="off">
+        <datalist id="qtNames"></datalist>
+      </div>
+      <div class="qz-picks-h">👤 点姓名直接切换学生<span id="qtPickTip"></span></div>
+      <div class="qz-picks" id="qtPicks"></div>
+      <div class="qz-tip" id="qtTip"></div>
+    </div>
+
+    <div class="ar-card">
+      <div class="ar-card-h"><h2>悬赏挑战</h2><span class="ar-pill" id="qtCount">—</span></div>
+      <div class="qt-list" id="qtList"><span class="qz-tip">加载中…</span></div>
+    </div>
+
+    <div class="ar-card">
+      <div class="ar-card-h"><h2>我的挑战</h2><span class="ar-pill" id="qtMineTag">—</span></div>
+      <div class="qt-mine" id="qtMine"><span class="qz-tip">加载中…</span></div>
+    </div>
+
+    <div class="ar-card">
+      <div class="ar-card-h"><h2>挑战榜</h2><span class="ar-pill" id="qtBoardTag">—</span></div>
+      <div class="qz-rank" id="qtBoard"><span class="qz-tip">加载中…</span></div>
+    </div>
+  </section>
+
+  <section id="tabOther" hidden>
+    <div class="ar-building">
+      <span class="ico">🚧</span>
+      <h2>其他擂台 · 搭建中</h2>
+      <p>学业擂台、宿舍擂台、纪律擂台等玩法正在规划中，敬请期待。<br>目前仅开放「学风擂台」。</p>
+    </div>
+  </section>
+</main>
+
+<div class="ar-mask" id="admMask" hidden>
+  <div class="ar-dlg">
+    <div class="ar-dlg-h">
+      <h3>擂台结算 / 设置</h3>
+      <button class="ar-dlg-x" id="admClose" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="ar-dlg-b" id="admLogin">
+      <label class="ar-f"><span>管理口令</span>
+        <input type="password" id="admCode" placeholder="输入口令后进入" autocomplete="off">
+      </label>
+      <button class="ar-btn primary" id="admVerify" type="button">验证进入</button>
+    </div>
+
+    <div class="ar-dlg-b" id="admPanel" hidden>
+      <div class="ar-sec">
+        <div class="ar-sec-t">随机分组</div>
+        <p class="ar-hint">重新打乱本周对阵，分组后按新对阵比赛；已结算的周不能改。</p>
+        <button class="ar-btn" id="admShuffle" type="button">🎲 重新随机分组</button>
+
+        <div class="ar-sec-t" style="margin-top:4px">参与名单</div>
+        <p class="ar-hint">点名字切换「不参与」，保存后点「重新分组」生效。参与人数为奇数时，剩余同学会再随机加赛一场。</p>
+        <div class="ar-chips" id="admStudents"></div>
+        <button class="ar-btn" id="admSaveList" type="button">保存参与名单</button>
+      </div>
+
+      <div class="ar-sec">
+        <div class="ar-sec-t">结算比赛</div>
+        <label class="ar-f"><span>结算范围</span>
+          <select id="admWeek">
+            <option value="last">上一周（已结束，正常结算）</option>
+            <option value="current">本周（提前结算，结算后不再自动结算）</option>
+          </select>
+        </label>
+        <label class="ar-chk"><input type="checkbox" id="admApply" checked> 执行积分变动（给胜者加分）</label>
+        <div class="ar-row">
+          <label class="ar-f"><span>胜者加分</span><input type="number" id="admWin" min="0" max="100" step="1"></label>
+          <label class="ar-f"><span>双赢各加</span><input type="number" id="admBoth" min="0" max="100" step="1"></label>
+        </div>
+        <button class="ar-btn primary" id="admSettle" type="button">执行结算</button>
+      </div>
+
+      <div class="ar-sec">
+        <div class="ar-sec-t">比赛提示与加分值</div>
+        <label class="ar-f"><span>比赛提示（学生页顶部展示，最多 300 字）</span>
+          <textarea id="admRule" rows="4" maxlength="300"></textarea>
+        </label>
+        <button class="ar-btn" id="admSave" type="button">保存设置</button>
+      </div>
+
+    </div>
+
+    <div class="ar-msg" id="admMsg" style="padding:0 18px 16px"></div>
+  </div>
+</div>
+
+<script src="/js/arena.js"></script>
+</body>
+</html>

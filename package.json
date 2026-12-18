@@ -1,0 +1,15 @@
+{
+  "name": "jiaoxuexitong-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "教学、导师与积分管理网页系统重构基线",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node scripts/start.cjs",
+    "seed": "node scripts/seed-demo.cjs",
+    "check": "node scripts/check.cjs",
+    "test": "node --test tests/*.test.cjs"
+  }
+}

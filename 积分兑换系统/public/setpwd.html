@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>设置密码 · 学生积分系统</title>
+<link rel="stylesheet" href="/css/app.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+<style>
+  .sp-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .sp-card { width: 420px; max-width: 100%; background: #fff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 26px 24px; box-shadow: 0 18px 50px -30px rgba(15,23,42,.5); }
+  .sp-card h1 { font-size: 20px; margin: 0 0 6px; }
+  .sp-card .sub { color: #6b7280; font-size: 13px; line-height: 1.7; margin-bottom: 18px; }
+  .sp-field { margin-bottom: 14px; }
+  .sp-field label { display: block; font-size: 13px; color: #374151; margin-bottom: 6px; font-weight: 600; }
+  .sp-field input { width: 100%; padding: 11px 13px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; outline: none; }
+  .sp-field input:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,.15); }
+  .sp-err { color: #dc2626; font-size: 12.5px; min-height: 18px; margin-bottom: 8px; }
+  .sp-tip { color: #94a3b8; font-size: 12px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="sp-wrap">
+  <div class="sp-card">
+    <h1>🔐 设置 / 修改密码</h1>
+    <div class="sub">设置至少 6 位的密码。<b>此密码只在「兑换奖品」时用于确认</b>，进入商城、参与抽奖都不需要再输入。</div>
+    <form id="spForm" autocomplete="off">
+      <div class="sp-field">
+        <label for="p1">新密码</label>
+        <input id="p1" type="password" placeholder="至少 6 位" autocomplete="new-password" required>
+      </div>
+      <div class="sp-field">
+        <label for="p2">确认密码</label>
+        <input id="p2" type="password" placeholder="再次输入" autocomplete="new-password" required>
+      </div>
+      <div class="sp-err" id="spErr"></div>
+      <button class="btn btn-primary btn-block" type="submit" id="spBtn">保存</button>
+    </form>
+    <div class="sp-tip">忘记密码可联系老师重置；重置后在此重新设置。</div>
+  </div>
+</div>
+
+<script src="/js/common.js"></script>
+<script>
+(function () {
+  const { api, toast } = App;
+  const err = document.getElementById('spErr');
+  const btn = document.getElementById('spBtn');
+  document.getElementById('spForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    err.textContent = '';
+    const p1 = document.getElementById('p1').value;
+    const p2 = document.getElementById('p2').value;
+    if (p1.length < 6) { err.textContent = '密码至少 6 位'; return; }
+    if (p1 !== p2) { err.textContent = '两次输入的密码不一致'; return; }
+    btn.disabled = true; btn.textContent = '保存中…';
+    try {
+      await api.post('/api/student/set-password', { password: p1 });
+      toast('密码已保存', 'ok');
+      location.href = '/student.html';
+    } catch (ex) {
+      err.textContent = ex.message || '设置失败';
+      btn.disabled = false; btn.textContent = '保存';
+    }
+  });
+
+  // 未登录则去登录
+  api.get('/api/me').then((me) => {
+    if (!me || me.role !== 'student') location.href = '/login.html';
+  }).catch(() => { location.href = '/login.html'; });
+})();
+</script>
+</body>
+</html>

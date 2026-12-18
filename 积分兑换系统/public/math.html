@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>心算对决 · 学风擂台</title>
+<link rel="stylesheet" href="/css/app.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧮</text></svg>">
+<style>
+  .ar-body { min-height: 100vh; background: #f5f6fb; color: #1f2937; }
+  .ar-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 16px 26px; background: #fff; border-bottom: 1px solid #e8ecf4; }
+  .ar-brand { display: flex; align-items: center; gap: 12px; }
+  .ar-logo { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; font-size: 24px; background: linear-gradient(135deg, #6366f1, #a855f7); color: #fff; }
+  .ar-brand h1 { margin: 0; font-size: 20px; letter-spacing: .5px; }
+  .ar-brand p { margin: 3px 0 0; font-size: 12.5px; color: #64748b; }
+  .ar-tools { margin-left: auto; display: flex; gap: 8px; }
+  .ar-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 9px 15px; border-radius: 10px; font-size: 13.5px; font-weight: 700; font-family: inherit; cursor: pointer; text-decoration: none; border: 1px solid #e5e7eb; background: #fff; color: #475569; }
+  .ar-btn:hover { border-color: #a5b4fc; color: #4f46e5; }
+  .ar-btn.primary { color: #fff; border-color: transparent; background: linear-gradient(135deg, #6366f1, #a855f7); }
+  .ar-btn[disabled] { opacity: .45; cursor: not-allowed; }
+  .ar-tabs { display: flex; gap: 8px; padding: 18px 26px 0; max-width: 1180px; margin: 0 auto; }
+  .ar-tab { padding: 10px 20px; border: 1px solid #e5e7eb; border-radius: 11px 11px 0 0; background: #eef1f8; color: #64748b; font-weight: 700; font-size: 14px; text-decoration: none; }
+  .ar-tab.on { background: #fff; color: #4f46e5; border-bottom-color: #fff; }
+  .ar-policy { margin: 16px 28px 0; padding: 10px 14px; border-radius: 11px; font-size: 12.5px; font-weight: 600; line-height: 1.7; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; }
+  .ar-main { max-width: 1180px; margin: 0 auto; padding: 0 26px 40px; }
+  .ar-rule { margin: 16px 0; padding: 12px 16px; border-radius: 12px; font-size: 13px; line-height: 1.85; background: #eef2ff; border: 1px solid #e0e7ff; color: #4338ca; }
+  .ar-rule b { color: #3730a3; }
+  .ar-card { background: #fff; border: 1px solid #e8ecf4; border-radius: 16px; padding: 18px 20px; margin-bottom: 18px; box-shadow: 0 8px 26px -22px rgba(30, 41, 59, .6); }
+  .ar-card-h { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .ar-card-h h2 { margin: 0; font-size: 16px; }
+  .ar-pill { font-size: 12px; color: #64748b; background: #f1f5f9; border-radius: 20px; padding: 4px 10px; }
+  .ar-pill.open { background: #dcfce7; color: #15803d; font-weight: 700; }
+  .ar-pill.closed { background: #fee2e2; color: #b91c1c; font-weight: 700; }
+  .m-setup { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; align-items: end; }
+  .m-field { display: grid; gap: 6px; font-size: 13px; color: #475569; font-weight: 600; }
+  .m-field input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 600; color: #1f2937; background: #fff; }
+  .m-field input:focus { outline: none; border-color: #a5b4fc; box-shadow: 0 0 0 3px #eef2ff; }
+  .m-bal { font-size: 12.5px; color: #64748b; font-weight: 500; margin-top: 2px; min-height: 18px; }
+  .m-bal b { color: #4f46e5; }
+  .m-vs { font-weight: 800; color: #94a3b8; font-size: 13px; padding-bottom: 12px; }
+  .m-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+  .m-hint { font-size: 12.5px; color: #64748b; }
+  .m-hint.warn { color: #b45309; font-weight: 600; }
+  .m-clock { margin-left: auto; font-size: 12.5px; color: #64748b; font-variant-numeric: tabular-nums; }
+
+  /* 游戏区 */
+  .m-game { position: relative; }
+  .m-scorebar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .m-player { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; border: 1px solid #e8ecf4; background: #fbfcff; min-width: 170px; }
+  .m-player.right { flex-direction: row-reverse; text-align: right; }
+  .m-player .av { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 18px; flex-shrink: 0; }
+  .m-player.p1 .av { color: #4f46e5; background: #eef2ff; border: 1px solid #e0e7ff; }
+  .m-player.p2 .av { color: #db2777; background: #fdf2f8; border: 1px solid #fbcfe8; }
+  .m-player .nm { font-size: 13px; color: #475569; font-weight: 700; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m-player .sc { font-size: 26px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .m-player.p1 .sc { color: #4f46e5; }
+  .m-player.p2 .sc { color: #db2777; }
+  .m-player.active { box-shadow: 0 0 0 3px #eef2ff; }
+  .m-versus { font-weight: 800; color: #94a3b8; font-size: 12px; letter-spacing: .12em; }
+  .m-arena { text-align: center; padding: 26px 16px 28px; border: 1px solid #eef2f7; border-radius: 18px; background: linear-gradient(180deg, #fbfcff, #f5f7ff); }
+  .m-round { font-size: 12.5px; color: #64748b; letter-spacing: .06em; }
+  .m-round b { color: #b45309; }
+  .m-question { min-height: 1.2em; margin: 14px 0 8px; font-size: clamp(40px, 7vw, 70px); line-height: 1.15; letter-spacing: .03em; font-weight: 850; font-variant-numeric: tabular-nums; color: #1e1b4b; }
+  .m-prompt { color: #64748b; font-size: 14px; min-height: 22px; }
+  .m-grid2 { display: grid; grid-template-columns: 1fr 10px 1fr; gap: 0; margin-top: 16px; align-items: stretch; }
+  .m-divider { border-radius: 99px; background: linear-gradient(180deg, #c7d2fe, #fbcfe8); }
+  .m-panel { border: 2px solid #c7d2fe; border-radius: 18px; padding: 14px; background: #f7f8ff; transition: box-shadow .12s, opacity .12s; }
+  .m-panel.p2 { border-color: #fbcfe8; background: #fff8fb; }
+  .m-panel.locked { opacity: .5; }
+  .m-panel.active { box-shadow: 0 0 0 3px rgba(99, 102, 241, .18); }
+  .m-panel-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 13.5px; font-weight: 800; color: #4338ca; }
+  .m-panel.p2 .m-panel-h { color: #be185d; }
+  .m-keys { font-size: 11.5px; color: #94a3b8; font-weight: 600; }
+  .m-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .m-ans { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 70px; padding: 14px; border: 2px solid #e5e7eb; border-radius: 14px; background: #fff; font: inherit; font-weight: 800; font-size: 26px; color: #1f2937; font-variant-numeric: tabular-nums; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; transition: transform .08s, background .1s, border-color .1s; }
+  .m-ans:hover:not(:disabled) { border-color: #a5b4fc; }
+  .m-panel.p2 .m-ans:hover:not(:disabled) { border-color: #f9a8d4; }
+  .m-ans:active:not(:disabled) { transform: scale(.97); }
+  .m-ans:disabled { cursor: not-allowed; }
+  .m-panel.p1 .m-ans.correct { border-color: #4f46e5; background: #eef2ff; color: #3730a3; }
+  .m-panel.p2 .m-ans.correct { border-color: #db2777; background: #fdf2f8; color: #9d174d; }
+  .m-ans.wrong { border-color: #dc2626; background: #fee2e2; color: #b91c1c; }
+  .m-ans.pressed { transform: scale(.97); }
+  .m-status { display: inline-flex; align-items: center; gap: 7px; margin-top: 14px; padding: 7px 12px; border-radius: 999px; border: 1px solid #e5e7eb; background: #fff; color: #475569; font-size: 12px; font-weight: 600; }
+  .m-status.live { color: #4338ca; border-color: #e0e7ff; background: #eef2ff; }
+  .m-status.good { color: #15803d; border-color: #bbf7d0; background: #f0fdf4; }
+  .m-status.bad { color: #b91c1c; border-color: #fecaca; background: #fef2f2; }
+  .m-progress { height: 8px; border-radius: 99px; background: #eef1f8; overflow: hidden; margin-top: 12px; display: flex; }
+  .m-progress i { display: block; height: 100%; transition: width .2s; }
+  .m-progress .a { background: #6366f1; }
+  .m-progress .b { background: #ec4899; }
+  .m-overlay { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(255, 255, 255, .86); backdrop-filter: blur(3px); border-radius: 16px; }
+  .m-overlay[hidden] { display: none; }
+  .m-ov-card { text-align: center; max-width: 460px; padding: 26px 28px; background: #fff; border: 1px solid #e8ecf4; border-radius: 18px; box-shadow: 0 24px 60px -28px rgba(30, 41, 59, .55); }
+  .m-ov-mark { font-size: 40px; }
+  .m-ov-title { margin: 8px 0 6px; font-size: 21px; font-weight: 800; color: #1e1b4b; }
+  .m-ov-copy { margin: 0; color: #64748b; font-size: 13.5px; line-height: 1.8; }
+  .m-ov-controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+  .m-cpill { padding: 7px 12px; border-radius: 10px; background: #f5f7ff; border: 1px solid #e5e7eb; font-size: 12.5px; color: #475569; }
+  .m-cpill b { color: #4f46e5; }
+  .m-count { font-size: 90px; font-weight: 900; color: #4f46e5; line-height: 1; }
+  .m-recent { display: flex; flex-direction: column; gap: 6px; }
+  .m-rrow { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-bottom: 1px dashed #eef2f7; font-size: 13px; color: #334155; }
+  .m-rrow:last-child { border-bottom: 0; }
+  .m-rrow .win { color: #15803d; font-weight: 700; }
+  .m-rrow .t { margin-left: auto; color: #94a3b8; font-size: 12px; }
+  .m-empty { color: #94a3b8; font-size: 13px; padding: 10px 0; }
+  @media (max-width: 760px) {
+    .m-setup { grid-template-columns: 1fr; }
+    .m-vs { display: none; }
+    .m-grid2 { grid-template-columns: 1fr; }
+    .m-divider { height: 8px; background: linear-gradient(90deg, #c7d2fe, #fbcfe8); }
+    .m-scorebar { flex-wrap: wrap; justify-content: center; }
+  }
+</style>
+</head>
+<body class="ar-body">
+<header class="ar-head">
+  <div class="ar-brand">
+    <span class="ar-logo">🧮</span>
+    <div>
+      <h1>心算对决</h1>
+      <p id="mSub">学风擂台 · 双人同屏点选 · 先答对 5 题获胜</p>
+    </div>
+  </div>
+  <div class="ar-tools">
+    <a class="ar-btn" href="/board.html">← 返回积分墙</a>
+    <a class="ar-btn" href="/arena.html">⚔️ 返回擂台</a>
+  </div>
+</header>
+
+<div class="ar-tabs">
+  <a class="ar-tab" href="/arena.html">⚔️ 学风擂台</a>
+  <a class="ar-tab" href="/arena.html">🎯 每日竞猜</a>
+  <a class="ar-tab" href="/arena.html">🏅 任务挑战</a>
+  <span class="ar-tab on">🧮 心算对决</span>
+</div>
+
+<div class="ar-policy">⚠️ 积分仅限本人使用，禁止借用账号或代刷他人积分；违规按违纪处理并取消奖励资格。</div>
+
+<main class="ar-main">
+  <div class="ar-rule" id="mRule">正在读取规则…</div>
+
+  <div class="ar-card" id="mSetupCard">
+    <div class="ar-card-h">
+      <h2>对局设置</h2>
+      <span class="ar-pill" id="mOpenPill">—</span>
+      <span class="m-clock" id="mClock">—</span>
+    </div>
+    <div class="m-setup">
+      <label class="m-field">左侧选手（屏幕左半区）
+        <input id="mP1" list="mNames" placeholder="输入或选择学生姓名" autocomplete="off">
+        <span class="m-bal" id="mBal1"></span>
+      </label>
+      <div class="m-vs">VS</div>
+      <label class="m-field">右侧选手（屏幕右半区）
+        <input id="mP2" list="mNames" placeholder="输入或选择学生姓名" autocomplete="off">
+        <span class="m-bal" id="mBal2"></span>
+      </label>
+    </div>
+    <datalist id="mNames"></datalist>
+    <div class="m-actions">
+      <button class="ar-btn primary" id="mStart" type="button">开始对决</button>
+      <span class="m-hint" id="mHint"></span>
+    </div>
+  </div>
+
+  <div class="ar-card m-game" id="mGameCard" hidden>
+    <div class="m-scorebar">
+      <div class="m-player p1" id="mPl1">
+        <span class="av" id="mAv1">甲</span>
+        <div><div class="nm" id="mNm1">左侧选手</div><div class="sc"><span id="mSc1">0</span></div></div>
+      </div>
+      <div class="m-versus">VS</div>
+      <div class="m-player p2 right" id="mPl2">
+        <span class="av" id="mAv2">乙</span>
+        <div><div class="nm" id="mNm2">右侧选手</div><div class="sc"><span id="mSc2">0</span></div></div>
+      </div>
+    </div>
+    <div class="m-arena">
+      <div class="m-round">第 <b id="mRound">1</b> 题<span id="mLevel"> · 入门</span> · 先答对 <b id="mTarget">5</b> 题获胜</div>
+      <div class="m-question" id="mQuestion">准备好了吗？</div>
+      <div class="m-prompt" id="mPrompt">先点「开始对决」</div>
+      <div class="m-progress"><i class="a" id="mBar1" style="width:0%"></i><i class="b" id="mBar2" style="width:0%"></i></div>
+    </div>
+    <div class="m-grid2">
+      <div class="m-panel p1" id="mPanel1">
+        <div class="m-panel-h"><span id="mH1">左侧选手</span><span class="m-keys">👆 左侧点选</span></div>
+        <div class="m-answers" id="mAns1"></div>
+      </div>
+      <div class="m-divider" aria-hidden="true"></div>
+      <div class="m-panel p2" id="mPanel2">
+        <div class="m-panel-h"><span id="mH2">右侧选手</span><span class="m-keys">👆 右侧点选</span></div>
+        <div class="m-answers" id="mAns2"></div>
+      </div>
+    </div>
+    <div style="text-align:center"><span class="m-status" id="mStatus">等待开始</span></div>
+    <div class="m-overlay" id="mOverlay" hidden>
+      <div class="m-ov-card" id="mOvCard"></div>
+    </div>
+  </div>
+
+  <div class="ar-card">
+    <div class="ar-card-h"><h2>最近战报</h2><span class="ar-pill" id="mRecentTag">—</span></div>
+    <div class="m-recent" id="mRecent"><span class="m-empty">还没有对局记录</span></div>
+  </div>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const keys1 = ['a', 's', 'd', 'f'];
+  const keys2 = ['j', 'k', 'l', ';'];
+  const info = { data: null, offset: 0, students: [], board: {} };
+  const match = { id: '', names: ['', ''], reward: 4, target: 5 };
+  const st = { running: false, paused: false, resolving: false, score: [0, 0], round: 1, locked: [false, false], deadline: 0, timer: 0, pauseAt: 0, question: null, over: false };
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  async function getJson(url, opt) {
+    const r = await fetch(url, Object.assign({ cache: 'no-store' }, opt || {}));
+    const j = await r.json().catch(() => null);
+    if (!j || j.ok === false) throw new Error((j && j.error) || '请求失败');
+    return j.data !== undefined ? j.data : j;
+  }
+
+  /* ---------- 信息 / 开放时段 ---------- */
+  function serverNow() { return new Date(Date.now() + info.offset); }
+  function fmtHm(d) { return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  function fmtSec(d) { return fmtHm(d) + ':' + String(d.getSeconds()).padStart(2, '0'); }
+
+  function renderRule() {
+    const c = info.data.config;
+    const wins = c.windows.map((w) => w.start + '–' + w.end).join('、');
+    if ($('mSub')) $('mSub').textContent = '学风擂台 · 双人同屏点选 · 先答对 ' + c.winTarget + ' 题获胜';
+    $('mRule').innerHTML =
+      '<b>玩法：</b>两位同学共用一块触屏，看同一道心算题抢答，<b>先答对 ' + c.winTarget + ' 题</b>者获胜；<b>答错后本题不能再作答</b>，另一位同学须在 <b>6 秒</b>内作答，超时或双方都答错则本题跳过。<br>' +
+      '<b>积分：</b>每位选手参与消耗 <b>' + c.cost + ' 分</b>，胜者获得 <b>' + c.reward + ' 分</b>；失败不退参与分。<br>' +
+      '<b>开放时间：</b>' + esc(wins) + '（仅在这些时段可以开始新对局）。<br>' +
+      '<b>触屏操作：</b>屏幕左右分两区——左侧选手点<b>左区</b>选项，右侧选手点<b>右区</b>选项，各自在边界内作答；空格 开始/继续 ｜ Esc 暂停。';
+  }
+
+  function renderOpenState() {
+    const d = info.data;
+    const pill = $('mOpenPill');
+    const open = !!d.open;
+    pill.className = 'ar-pill ' + (open ? 'open' : 'closed');
+    pill.textContent = open ? ('进行中 · ' + (d.current.start + '–' + d.current.end)) : '未开放';
+    const hint = $('mHint');
+    if (!d.config.enabled) {
+      hint.className = 'm-hint warn';
+      hint.textContent = '心算对决暂未开放。';
+    } else if (open) {
+      hint.className = 'm-hint';
+      hint.textContent = '选择两位选手即可开始（各扣 ' + d.config.cost + ' 分，胜者得 ' + d.config.reward + ' 分）。';
+    } else {
+      const nx = d.next ? ((d.next.today ? '今天 ' : '明天 ') + d.next.start + '–' + d.next.end) : '';
+      hint.className = 'm-hint warn';
+      hint.textContent = '当前不在开放时间' + (nx ? '，下一场：' + nx : '') + '。';
+    }
+    $('mStart').disabled = !open || !!match.id;
+  }
+
+  function tickClock() {
+    if (!info.data) return;
+    const now = serverNow();
+    $('mClock').textContent = info.data.weekday + ' ' + fmtSec(now);
+    const mins = now.getHours() * 60 + now.getMinutes();
+    const cur = info.data.current;
+    let openNow = false;
+    info.data.config.windows.forEach((w) => {
+      const a = hm(w.start), b = hm(w.end);
+      if (mins >= a && mins <= b) openNow = true;
+    });
+    if (openNow !== info.data.open && !match.id) {
+      loadInfo().catch(() => {});
+    }
+  }
+  function hm(t) { const m = /^(\d{2}):(\d{2})$/.exec(t || ''); return m ? (+m[1]) * 60 + (+m[2]) : -1; }
+
+  async function loadInfo() {
+    const d = await getJson('/api/math/info');
+    info.data = d;
+    info.offset = new Date(d.serverNow).getTime() - Date.now();
+    renderRule();
+    renderOpenState();
+    renderRecent();
+    tickClock();
+  }
+
+  function renderRecent() {
+    const list = (info.data && info.data.recent) || [];
+    $('mRecentTag').textContent = list.length ? ('最近 ' + list.length + ' 场') : '暂无记录';
+    $('mRecent').innerHTML = list.length
+      ? list.map((m) => {
+        const w = m.winner === 'p1' ? m.p1 : m.p2;
+        const t = m.finishedAt ? new Date(m.finishedAt) : null;
+        return '<div class="m-rrow"><span>🏆 <span class="win">' + esc(w) + '</span> 胜 ' +
+          esc(m.p1) + ' vs ' + esc(m.p2) + '</span><span class="t">+' + m.reward + ' 分' +
+          (t ? ' · ' + (t.getMonth() + 1) + '/' + t.getDate() + ' ' + fmtHm(t) : '') + '</span></div>';
+      }).join('')
+      : '<span class="m-empty">还没有对局记录</span>';
+  }
+
+  async function loadStudents() {
+    try {
+      const b = await getJson('/api/board');
+      const arr = (b.students || []).map((s) => ({ name: s.name, total: s.total }));
+      info.students = arr;
+      arr.forEach((s) => { info.board[s.name] = s.total; });
+      $('mNames').innerHTML = arr.map((s) => '<option value="' + esc(s.name) + '">').join('');
+    } catch (e) { /* 忽略 */ }
+    updateBalance();
+  }
+  function updateBalance() {
+    ['1', '2'].forEach((n) => {
+      const nm = ($('mP' + n).value || '').trim();
+      const el = $('mBal' + n);
+      if (!nm) { el.textContent = ''; return; }
+      if (Object.prototype.hasOwnProperty.call(info.board, nm)) {
+        el.innerHTML = '当前积分：<b>' + info.board[nm] + '</b> 分';
+      } else {
+        el.textContent = info.students.length ? '名单里没有这位学生' : '';
+      }
+    });
+  }
+  ['mP1', 'mP2'].forEach((id) => {
+    const el = $(id);
+    el.addEventListener('input', updateBalance);
+    el.addEventListener('change', updateBalance);
+  });
+
+  /* ---------- 出题 ---------- */
+  function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+  function makeQuestion() {
+    const total = st.score[0] + st.score[1];
+    const tier = total < 4 ? 1 : total < 8 ? 2 : 3;
+    let answer, text;
+    const kind = Math.random();
+    if (tier === 1) {
+      if (kind < .36) {
+        const a = randInt(12, 39), b = randInt(12, 29);
+        text = a + ' × ' + b + ' = ?'; answer = a * b;
+      } else if (kind < .58) {
+        const b = randInt(12, 29), answerValue = randInt(12, 35), a = b * answerValue;
+        text = a + ' ÷ ' + b + ' = ?'; answer = answerValue;
+      } else if (kind < .8) {
+        const a = randInt(12, 24), b = randInt(3, 9), c = randInt(20, 90);
+        text = a + ' × ' + b + ' + ' + c + ' = ?'; answer = a * b + c;
+      } else {
+        const a = randInt(120, 480), b = randInt(110, 390), c = randInt(80, 260);
+        text = a + ' + ' + b + ' − ' + c + ' = ?'; answer = a + b - c;
+      }
+    } else if (tier === 2) {
+      if (kind < .28) {
+        const a = randInt(24, 79), b = randInt(14, 39);
+        text = a + ' × ' + b + ' = ?'; answer = a * b;
+      } else if (kind < .48) {
+        const b = randInt(12, 36), answerValue = randInt(20, 80), a = b * answerValue;
+        text = a + ' ÷ ' + b + ' = ?'; answer = answerValue;
+      } else if (kind < .73) {
+        const a = randInt(12, 39), b = randInt(4, 15), c = randInt(30, Math.min(180, a * b - 1));
+        text = a + ' × ' + b + ' − ' + c + ' = ?'; answer = a * b - c;
+      } else {
+        const a = randInt(25, 80), b = randInt(15, 70), c = randInt(3, 9);
+        text = '(' + a + ' + ' + b + ') × ' + c + ' = ?'; answer = (a + b) * c;
+      }
+    } else {
+      if (kind < .22) {
+        const a = randInt(101, 499), b = randInt(12, 38);
+        text = a + ' × ' + b + ' = ?'; answer = a * b;
+      } else if (kind < .42) {
+        const b = randInt(13, 47), answerValue = randInt(31, 210), a = b * answerValue;
+        text = a + ' ÷ ' + b + ' = ?'; answer = answerValue;
+      } else if (kind < .68) {
+        const a = randInt(70, 180), b = randInt(20, a - 1), c = randInt(5, 19);
+        text = '(' + a + ' − ' + b + ') × ' + c + ' = ?'; answer = (a - b) * c;
+      } else {
+        const a = randInt(12, 35), b = randInt(11, 28), c = randInt(4, 16), d = randInt(5, 14);
+        text = a + ' × ' + b + ' + ' + c + ' × ' + d + ' = ?'; answer = a * b + c * d;
+      }
+    }
+    const choices = new Set([answer]);
+    const spread = Math.max(7, Math.ceil(Math.abs(answer) * [0, .2, .12, .08][tier]));
+    while (choices.size < 4) {
+      const delta = randInt(1, spread) * (Math.random() < .5 ? -1 : 1);
+      const candidate = answer + delta;
+      if (candidate >= 0) choices.add(candidate);
+    }
+    const options = [...choices].sort(() => Math.random() - .5);
+    return { text, answer, options, tier };
+  }
+
+  function renderAnswers() {
+    const options = st.question ? st.question.options : ['—', '—', '—', '—'];
+    [keys1, keys2].forEach((keys, player) => {
+      const grid = $('mAns' + (player + 1));
+      const locked = !!st.locked[player];
+      grid.innerHTML = options.map((value, i) =>
+        '<button type="button" class="m-ans" data-index="' + i + '"' + (locked ? ' disabled' : '') + '><span>' + value + '</span></button>'
+      ).join('');
+      $('mPanel' + (player + 1)).classList.toggle('locked', locked);
+      $('mPanel' + (player + 1)).classList.remove('active');
+    });
+  }
+
+  function setStatus(msg, type) {
+    const el = $('mStatus');
+    el.textContent = msg;
+    el.className = 'm-status' + (type ? ' ' + type : '');
+  }
+
+  function newRound() {
+    clearCountdown();
+    st.question = makeQuestion();
+    st.resolving = false;
+    st.locked = [false, false];
+    st.deadline = 0;
+    $('mQuestion').textContent = st.question.text;
+    $('mPrompt').textContent = '先答对的人得分';
+    $('mRound').textContent = st.round;
+    $('mLevel').textContent = [' · 进阶', ' · 高阶', ' · 极限'][st.question.tier - 1];
+    renderAnswers();
+    setStatus('抢答中', 'live');
+  }
+
+  function begin() {
+    st.running = true; st.paused = false;
+    $('mOverlay').hidden = true;
+    if (!st.question || st.resolving) newRound();
+  }
+
+  function pause() {
+    if (!st.running || st.resolving) return;
+    st.paused = true;
+    st.pauseAt = Date.now();
+    showOverlay('<div class="m-ov-mark">Ⅱ</div><h2 class="m-ov-title">暂停一下</h2><p class="m-ov-copy">准备好了就按空格继续。</p><div class="start-hint" style="margin-top:10px;font-size:12.5px;color:#94a3b8">空格 继续 · Esc 返回游戏</div>');
+    setStatus('已暂停');
+  }
+  function resume() {
+    if (!st.paused) return;
+    st.paused = false;
+    // 暂停期间倒计时冻结，继续时补回暂停时长
+    if (st.deadline && st.pauseAt) st.deadline += (Date.now() - st.pauseAt);
+    st.pauseAt = 0;
+    $('mOverlay').hidden = true;
+    setStatus(st.deadline ? '倒计时中' : '抢答中', 'live');
+    if (st.deadline) tickCountdown();
+  }
+  function showOverlay(html) {
+    $('mOvCard').innerHTML = html;
+    $('mOverlay').hidden = false;
+  }
+
+  function updateProgress() {
+    const t = match.target || 5;
+    $('mBar1').style.width = Math.min(100, (st.score[0] / t) * 100) + '%';
+    $('mBar2').style.width = Math.min(100, (st.score[1] / t) * 100) + '%';
+  }
+
+  /* ---------- 答错后的 6 秒答题倒计时 ---------- */
+  const ANSWER_WINDOW_MS = 6000;
+  function clearCountdown() {
+    if (st.timer) { window.clearInterval(st.timer); st.timer = 0; }
+    st.deadline = 0;
+    st.pauseAt = 0;
+  }
+  function tickCountdown() {
+    if (!st.deadline || st.paused || st.resolving || !st.running || st.over) return;
+    const left = st.deadline - Date.now();
+    if (left <= 0) { clearCountdown(); revealAndSkip('时间到，本题跳过'); return; }
+    const sec = Math.ceil(left / 1000);
+    const who = st.answerPlayer === 1 ? '右侧' : '左侧';
+    $('mPrompt').textContent = who + '选手请在 ' + sec + ' 秒内作答（另一位已答错）';
+    setStatus('⏱ ' + who + '选手答题倒计时 ' + sec + 's', 'live');
+  }
+  function startCountdown(player) {
+    clearCountdown();
+    st.answerPlayer = player;
+    st.deadline = Date.now() + ANSWER_WINDOW_MS;
+    tickCountdown();
+    st.timer = window.setInterval(tickCountdown, 100);
+  }
+  function revealAndSkip(msg) {
+    if (st.resolving || st.over || !st.running) return;
+    clearCountdown();
+    st.resolving = true;
+    st.locked = [true, true];
+    ['mAns1', 'mAns2'].forEach((id) => {
+      [...$(id).children].forEach((el, i) => {
+        el.disabled = true;
+        if (st.question.options[i] === st.question.answer) el.classList.add('correct');
+      });
+    });
+    $('mPanel1').classList.add('locked');
+    $('mPanel2').classList.add('locked');
+    $('mPrompt').textContent = '正确答案：' + st.question.answer;
+    setStatus(msg, 'bad');
+    window.setTimeout(() => {
+      if (!st.running || st.over) return;
+      st.round++; st.resolving = false; newRound();
+    }, 1500);
+  }
+
+  function finishQuestion(player, correct, optionIndex) {
+    if (st.resolving || st.paused || !st.running || st.over || st.locked[player]) return;
+    const grid = $('mAns' + (player + 1));
+    const answerEls = [...grid.children];
+    if (answerEls[optionIndex]) answerEls[optionIndex].classList.add('pressed');
+    if (!correct) {
+      // 答错后本题不能再作答（锁定该选手，另一位同学进入 6 秒答题倒计时）
+      st.locked[player] = true;
+      $('mPanel' + (player + 1)).classList.add('locked');
+      answerEls.forEach((el) => { el.disabled = true; });
+      if (answerEls[optionIndex]) answerEls[optionIndex].classList.add('wrong');
+      if (st.locked[0] && st.locked[1]) {
+        revealAndSkip('双方都答错了，本题跳过');
+        return;
+      }
+      startCountdown(player === 0 ? 1 : 0);
+      return;
+    }
+    st.resolving = true;
+    clearCountdown();
+    if (answerEls[optionIndex]) answerEls[optionIndex].classList.add('correct');
+    st.score[player]++;
+    $('mSc' + (player + 1)).textContent = st.score[player];
+    $('mPanel' + (player + 1)).classList.add('active');
+    updateProgress();
+    const won = st.score[player] >= (match.target || 5);
+    $('mPrompt').textContent = won ? (match.names[player] + ' 拿下本场！') : (match.names[player] + ' 抢答正确！');
+    setStatus(won ? (match.names[player] + ' 获胜！') : (match.names[player] + ' 得 1 分'), 'good');
+    if (won) {
+      st.running = false;
+      st.over = true;
+      $('mQuestion').textContent = '本场结束';
+      $('mLevel').textContent = ' · 冠军诞生';
+      endMatch(player);
+      return;
+    }
+    window.setTimeout(() => { st.round++; newRound(); }, 850);
+  }
+
+  function tapAnswer(player, index) {
+    if (!st.running || st.paused || st.resolving || st.over || st.locked[player]) return;
+    if (!st.question || !st.question.options || st.question.options[index] === undefined) return;
+    $('mPanel' + (player + 1)).classList.add('active');
+    const chosen = st.question.options[index];
+    finishQuestion(player, chosen === st.question.answer, index);
+    window.setTimeout(() => $('mPanel' + (player + 1)).classList.remove('active'), 180);
+  }
+
+  /* ---------- 开局 / 结算 ---------- */
+  async function startMatch() {
+    if (match.id) return;
+    const p1 = ($('mP1').value || '').trim();
+    const p2 = ($('mP2').value || '').trim();
+    const c = info.data.config;
+    if (!p1 || !p2) { $('mHint').className = 'm-hint warn'; $('mHint').textContent = '请选择两位参赛学生'; return; }
+    if (p1 === p2) { $('mHint').className = 'm-hint warn'; $('mHint').textContent = '两位选手不能是同一人'; return; }
+    if (!window.confirm('开始心算对决？\n' + p1 + ' 与 ' + p2 + ' 各扣 ' + c.cost + ' 分，胜者获得 ' + c.reward + ' 分。')) return;
+    const btn = $('mStart');
+    btn.disabled = true; btn.textContent = '开局中…';
+    try {
+      const r = await getJson('/api/math/start', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p1, p2 })
+      });
+      match.id = r.match.id;
+      match.names = [p1, p2];
+      match.reward = r.match.reward;
+      match.target = r.match.winTarget;
+      info.data = r.info || info.data;
+      enterGame();
+      loadStudents();
+    } catch (e) {
+      $('mHint').className = 'm-hint warn';
+      $('mHint').textContent = e.message;
+      btn.disabled = false; btn.textContent = '开始对决';
+    }
+  }
+
+  function enterGame() {
+    $('mSetupCard').hidden = true;
+    $('mGameCard').hidden = false;
+    $('mNm1').textContent = match.names[0]; $('mH1').textContent = match.names[0];
+    $('mNm2').textContent = match.names[1]; $('mH2').textContent = match.names[1];
+    $('mAv1').textContent = match.names[0].slice(0, 1);
+    $('mAv2').textContent = match.names[1].slice(0, 1);
+    $('mTarget').textContent = match.target;
+    st.running = false; st.paused = false; st.resolving = false; st.over = false;
+    clearCountdown();
+    st.score = [0, 0]; st.round = 1; st.locked = [false, false]; st.question = null;
+    $('mSc1').textContent = '0'; $('mSc2').textContent = '0';
+    $('mPrompt').textContent = '准备开始…';
+    $('mQuestion').textContent = '准备好了吗？';
+    $('mRound').textContent = '1'; $('mLevel').textContent = ' · 入门';
+    renderAnswers(); updateProgress(); setStatus('准备开始', 'live');
+    // 3-2-1 倒计时
+    let n = 3;
+    showOverlay('<div class="m-count">3</div><p class="m-ov-copy" style="margin-top:6px">' + esc(match.names[0]) + ' vs ' + esc(match.names[1]) + '</p>');
+    const timer = window.setInterval(() => {
+      n--;
+      if (n > 0) { $('mOvCard').innerHTML = '<div class="m-count">' + n + '</div><p class="m-ov-copy" style="margin-top:6px">' + esc(match.names[0]) + ' vs ' + esc(match.names[1]) + '</p>'; return; }
+      window.clearInterval(timer);
+      $('mOverlay').hidden = true;
+      begin();
+    }, 900);
+  }
+
+  async function endMatch(player) {
+    setStatus('正在结算奖励…', 'live');
+    $('mPrompt').textContent = match.names[player] + ' 获胜，正在发放奖励…';
+    try {
+      const r = await getJson('/api/math/finish', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: match.id, winner: player === 0 ? 'p1' : 'p2' })
+      });
+      const m = r.match || {};
+      showOverlay(
+        '<div class="m-ov-mark">🏆</div>' +
+        '<h2 class="m-ov-title">' + esc(match.names[player]) + ' 获胜！</h2>' +
+        '<p class="m-ov-copy">获得 <b style="color:#4f46e5">+' + (m.reward || match.reward) + ' 分</b> 奖励' +
+        (r.already ? '（该对局之前已结算）' : '') + '<br>' +
+        esc(match.names[0]) + ' ' + st.score[0] + ' : ' + st.score[1] + ' ' + esc(match.names[1]) + '</p>' +
+        '<div class="m-ov-controls"><button class="ar-btn primary" type="button" id="mAgain">再来一局</button>' +
+        '<a class="ar-btn" href="/arena.html">返回擂台</a></div>'
+      );
+      const ag = $('mAgain');
+      if (ag) ag.addEventListener('click', resetToSetup);
+      setStatus('已结算：' + match.names[player] + ' +' + (m.reward || match.reward) + ' 分', 'good');
+      loadInfo().catch(() => {});
+      loadStudents();
+    } catch (e) {
+      showOverlay(
+        '<div class="m-ov-mark">⚠️</div><h2 class="m-ov-title">奖励发放失败</h2>' +
+        '<p class="m-ov-copy">' + esc(e.message) + '<br>可点击重试（不会重复发放）。</p>' +
+        '<div class="m-ov-controls"><button class="ar-btn primary" type="button" id="mRetry">重试结算</button>' +
+        '<a class="ar-btn" href="/arena.html">返回擂台</a></div>'
+      );
+      const rt = $('mRetry');
+      if (rt) rt.addEventListener('click', () => endMatch(player));
+    }
+  }
+
+  function resetToSetup() {
+    clearCountdown();
+    match.id = '';
+    $('mGameCard').hidden = true;
+    $('mSetupCard').hidden = false;
+    $('mStart').disabled = false;
+    $('mStart').textContent = '开始对决';
+    $('mOverlay').hidden = true;
+    st.running = false; st.over = false;
+    $('mP1').value = ''; $('mP2').value = '';
+    updateBalance();
+    loadInfo().then(renderOpenState).catch(() => {});
+    loadStudents();
+  }
+
+  /* ---------- 键盘 ---------- */
+  document.addEventListener('keydown', (ev) => {
+    const tag = (ev.target && ev.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea') return;
+    const key = ev.key.toLowerCase();
+    if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) ev.preventDefault();
+    if (!match.id) {
+      // 还没开局：空格/回车也能开局
+      if ((key === ' ' || key === 'enter') && !$('mStart').disabled) startMatch();
+      return;
+    }
+    if (key === 'escape') { if (st.paused) resume(); else pause(); return; }
+    if (key === ' ' || key === 'enter') {
+      if (st.paused) resume();
+      else if (st.over && $('mAgain')) resetToSetup();
+      return;
+    }
+    // 触屏模式：作答只通过点击/触摸左右选项区完成，不再响应字母键
+  });
+
+  $('mStart').addEventListener('click', startMatch);
+
+  // 触屏作答：左右两块选项区各自独立，点选立即提交（同一时刻只有当前题有效，已锁定的一侧按钮禁用）
+  [1, 2].forEach((n) => {
+    $('mAns' + n).addEventListener('click', (e) => {
+      const btn = e.target.closest('.m-ans');
+      if (!btn || btn.disabled) return;
+      tapAnswer(n - 1, Number(btn.dataset.index));
+    });
+  });
+
+  (async () => {
+    renderAnswers();
+    try { await loadInfo(); } catch (e) { $('mRule').textContent = '读取失败：' + e.message; }
+    await loadStudents();
+    window.setInterval(tickClock, 1000);
+    window.setInterval(() => { if (!match.id) loadInfo().catch(() => {}); }, 30000);
+  })();
+})();
+</script>
+</body>
+</html>

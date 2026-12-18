@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>积分规则调控 · 积分管理后台</title>
+<link rel="stylesheet" href="/css/app.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎛</text></svg>">
+<style>
+  .pc-wrap{max-width:1040px;margin:0 auto;padding:18px 18px 60px}
+  .pc-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .pc-head h1{font-size:20px;margin:0}
+  .pc-badge{background:#eef2ff;color:#4338ca;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+  .pc-note{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.7;margin-bottom:16px}
+  .pc-cat{border:1px solid #e5e7eb;border-radius:12px;margin-bottom:14px;overflow:hidden;background:#fff}
+  .pc-cat-head{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#f8fafc;border-bottom:1px solid #eef0f4}
+  .pc-cat-head .nm{font-weight:700;color:#1f2937}
+  .pc-cat-head .tone{font-size:11px;padding:1px 8px;border-radius:999px;background:#eef2f7;color:#475569}
+  .pc-body{padding:8px 14px 14px}
+  .pc-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dashed #f1f5f9}
+  .pc-row:last-child{border-bottom:none}
+  .pc-row .lb{flex:1;color:#334155;font-size:13.5px}
+  .pc-row input[type=number]{width:92px;padding:6px 9px;border:1px solid #cbd5e1;border-radius:8px;text-align:right}
+  .pc-row .unit{color:#94a3b8;font-size:12px;width:20px}
+  .pc-sub{font-size:12px;color:#94a3b8;margin:8px 0 2px}
+  .pc-decay{font-size:12px;color:#6b7280;margin-top:6px}
+  .pc-actions{position:sticky;bottom:0;background:linear-gradient(180deg,rgba(255,255,255,0),#fff 40%);padding:14px 0;display:flex;gap:10px;justify-content:flex-end}
+</style>
+</head>
+<body>
+<div class="pc-wrap">
+  <div class="pc-head">
+    <a class="btn btn-ghost btn-sm" href="/teacher.html">← 返回后台</a>
+    <h1>🎛 积分规则调控</h1>
+    <span class="pc-badge">仅前向 · 不改历史</span>
+  </div>
+  <div class="pc-note">
+    这里的规则改动会提交到「积分中心」统一生效。<b>只影响改动之后新增的记录</b>；已统计的历史分数会被冻结、永不回溯变化。
+  </div>
+  <div id="pcList">正在加载规则…</div>
+  <div class="pc-actions">
+    <button class="btn" id="pcReload">↻ 重新加载</button>
+    <button class="btn btn-primary" id="pcSave">保存规则</button>
+  </div>
+</div>
+
+<script src="/js/common.js"></script>
+<script>
+(function () {
+  const { api, toast, esc } = App;
+  let config = null;
+
+  api.get('/api/me').then((me) => {
+    if (!me || me.role !== 'teacher') location.href = '/adminlogin.html';
+  }).catch(() => { location.href = '/adminlogin.html'; });
+
+  const $ = (id) => document.getElementById(id);
+
+  function render() {
+    const list = $('pcList');
+    if (!config || !Array.isArray(config.categories)) { list.innerHTML = '无规则数据'; return; }
+    const html = config.categories.map((c, ci) => {
+      if (!c || c.unknown) return '';
+      const head = `<div class="pc-cat-head">
+        <input type="checkbox" data-en="cat" data-ci="${ci}" ${c.enabled !== false ? 'checked' : ''}>
+        <span class="nm">${esc(c.icon || '')} ${esc(c.name || c.key)}</span>
+        <span class="tone">${esc(c.tone || '')}</span>
+      </div>`;
+      let body = '<div class="pc-body">';
+      if (Array.isArray(c.items) && c.items.length) {
+        body += c.items.map((it, ii) => `
+          <div class="pc-row">
+            <input type="checkbox" data-en="item" data-ci="${ci}" data-ii="${ii}" ${it.enabled !== false ? 'checked' : ''}>
+            <span class="lb">${esc(it.label || it.key)}</span>
+            <input type="number" step="0.5" data-pts="items" data-ci="${ci}" data-ii="${ii}" value="${Number(it.points) || 0}">
+            <span class="unit">分</span>
+          </div>`).join('');
+      }
+      if (Array.isArray(c.bands) && c.bands.length) {
+        body += '<div class="pc-sub">得分率档位</div>';
+        body += c.bands.map((b, bi) => `
+          <div class="pc-row">
+            <input type="checkbox" data-en="band" data-ci="${ci}" data-ii="${bi}" ${b.enabled !== false ? 'checked' : ''}>
+            <span class="lb">得分率 ≥ ${Number(b.min)}%</span>
+            <input type="number" step="0.5" data-pts="bands" data-ci="${ci}" data-ii="${bi}" value="${Number(b.points) || 0}">
+            <span class="unit">分</span>
+          </div>`).join('');
+      }
+      if (Array.isArray(c.levels) && c.levels.length) {
+        body += '<div class="pc-sub">等级</div>';
+        body += c.levels.map((l, li) => `
+          <div class="pc-row">
+            <input type="checkbox" data-en="level" data-ci="${ci}" data-ii="${li}" ${l.enabled !== false ? 'checked' : ''}>
+            <span class="lb">等级 ${esc(l.level)}</span>
+            <input type="number" step="0.5" data-pts="levels" data-ci="${ci}" data-ii="${li}" value="${Number(l.points) || 0}">
+            <span class="unit">分</span>
+          </div>`).join('');
+      }
+      if (c.decay && c.decay.enabled) {
+        const tiers = (c.decay.tiers || []).map(t => t.max === 0 ? `>${'' + ''}${t.max}→×${t.f}` : `≤${t.max}→×${t.f}`).join(' · ');
+        body += `<div class="pc-decay">边际递减（${esc(c.decay.window || 'month')}）：${esc(tiers)}</div>`;
+      }
+      body += '</div>';
+      return `<div class="pc-cat">${head}${body}</div>`;
+    }).join('');
+    list.innerHTML = html || '无可编辑规则';
+  }
+
+  async function load() {
+    try {
+      const d = await api.get('/api/teacher/points-config');
+      config = d.config;
+      render();
+    } catch (e) {
+      toast('加载规则失败：' + (e.message || ''), 'err');
+      if (e.status === 401) location.href = '/adminlogin.html';
+    }
+  }
+
+  function collect() {
+    const next = JSON.parse(JSON.stringify(config));
+    next.categories.forEach((c, ci) => {
+      if (!c || c.unknown) return;
+      const catEn = document.querySelector(`input[data-en="cat"][data-ci="${ci}"]`);
+      if (catEn) c.enabled = catEn.checked;
+      const apply = (kind, key) => {
+        document.querySelectorAll(`input[data-pts="${kind}"][data-ci="${ci}"]`).forEach((inp) => {
+          const ii = Number(inp.dataset.ii);
+          const arr = c[key];
+          if (!arr || !arr[ii]) return;
+          const v = Number(inp.value);
+          arr[ii].points = Number.isFinite(v) ? v : 0;
+          const on = document.querySelector(`input[data-en="${kind === 'items' ? 'item' : kind === 'bands' ? 'band' : 'level'}"][data-ci="${ci}"][data-ii="${ii}"]`);
+          if (on) arr[ii].enabled = on.checked;
+        });
+      };
+      apply('items', 'items');
+      apply('bands', 'bands');
+      apply('levels', 'levels');
+    });
+    return next;
+  }
+
+  $('pcReload').addEventListener('click', load);
+  $('pcSave').addEventListener('click', async () => {
+    const btn = $('pcSave');
+    btn.disabled = true; btn.textContent = '保存中…';
+    try {
+      const next = collect();
+      await api.post('/api/teacher/points-config', { config: next });
+      toast('已保存：改动仅对之后的新记录生效，历史不变', 'success');
+      await load();
+    } catch (e) {
+      toast('保存失败：' + (e.message || ''), 'err');
+    } finally {
+      btn.disabled = false; btn.textContent = '保存规则';
+    }
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>

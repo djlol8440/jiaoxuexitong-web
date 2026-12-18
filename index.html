@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>易而知 · 高三教学系统</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<style>
+:root{
+  --bg:#f4f6fb; --text:#1f2937; --text-2:#6b7280; --text-3:#9ca3af;
+  --border:#e6e9f2;
+  --blue:#2563eb; --blue-dark:#1d4ed8; --blue-light:#eaf1ff;
+  --purple:#7c3aed; --purple-dark:#6d28d9; --purple-light:#f0e8ff;
+  --radius:16px;
+  --shadow:0 1px 3px rgba(16,24,40,.08),0 8px 32px rgba(16,24,40,.08);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",-apple-system,sans-serif;background:linear-gradient(160deg,#eef2ff 0%,#f5f3ff 50%,#fdf4ff 100%);color:var(--text);font-size:14px;line-height:1.6;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.wrap{width:100%;max-width:560px}
+.head{text-align:center;margin-bottom:36px}
+.head .logo{width:min(260px,64vw);height:auto;display:block;margin:0 auto 14px;filter:drop-shadow(0 8px 22px rgba(37,99,235,.22))}
+.head h1{font-size:24px;font-weight:800;letter-spacing:1px}
+.head p{font-size:13px;color:var(--text-2);margin-top:6px}
+.cards{display:flex;flex-direction:column;gap:18px}
+.card{display:flex;align-items:center;gap:20px;background:#fff;border:2px solid var(--border);border-radius:var(--radius);padding:26px 28px;cursor:pointer;text-decoration:none;color:inherit;transition:all .18s ease;box-shadow:var(--shadow)}
+.card:hover{transform:translateY(-3px)}
+.card .ic{width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0}
+.card .body{flex:1}
+.card .body .t{font-size:18px;font-weight:800;display:flex;align-items:center;gap:8px}
+.card .body .d{font-size:13px;color:var(--text-2);margin-top:4px}
+.card .arrow{font-size:22px;color:var(--text-3);transition:transform .18s}
+.card:hover .arrow{transform:translateX(4px)}
+.card.blue .ic{background:var(--blue-light)}
+.card.blue:hover{border-color:var(--blue);box-shadow:0 12px 36px rgba(37,99,235,.18)}
+.card.blue:hover .arrow{color:var(--blue)}
+.card.purple .ic{background:var(--purple-light)}
+.card.purple:hover{border-color:var(--purple);box-shadow:0 12px 36px rgba(124,58,237,.18)}
+.card.purple:hover .arrow{color:var(--purple)}
+.foot{text-align:center;font-size:12px;color:var(--text-3);margin-top:32px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <img class="logo" src="/logo.png" alt="易而知 · 学业培优 · 升学规划">
+    <h1>高三教学管理系统</h1>
+    <p>请选择您要登录的系统</p>
+  </div>
+  <div class="cards">
+    <a class="card blue" href="/教学管理系统.html">
+      <div class="ic">📚</div>
+      <div class="body">
+        <div class="t">教学管理系统</div>
+        <div class="d">点名 · 成绩 · 作业 · 知识点 · 积分 · 教学计划 · 试卷档案</div>
+      </div>
+      <div class="arrow">›</div>
+    </a>
+    <a class="card purple" href="/导师管理系统.html">
+      <div class="ic">🧑‍🏫</div>
+      <div class="body">
+        <div class="t">导师管理系统</div>
+        <div class="d">教师专属 · 被导学生全维度管理</div>
+      </div>
+      <div class="arrow">›</div>
+    </a>
+  </div>
+  <div class="foot">易而知 · 学业培优 · 升学规划<br>数据保存在本地服务器 · 同一账号体系</div>
+</div>
+</body>
+</html>
