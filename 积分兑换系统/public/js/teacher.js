@@ -1586,7 +1586,7 @@
     openModal({
       title: '重置登录密码',
       body: `<div class="field"><label>为 ${rst.dataset.name} 设置新密码</label>
-             <input class="input" id="newPw" value="123456" autocomplete="off"></div>
+             <input class="input" id="newPw" value="${crypto.randomUUID()}" autocomplete="off"></div>
              <p class="tiny muted" style="margin-top:10px">学生使用学号 + 该密码登录学生端。</p>`,
       confirmText: '确认重置',
       onConfirm: async () => {
@@ -1606,7 +1606,7 @@
         <div class="field"><label>学号（同时作为登录账号）</label><input class="input" id="nsSid" placeholder="如 2026027"></div>
         <div class="field"><label>选科组合（可选）</label><input class="input" id="nsCombo" placeholder="如 物化地 / 历政地"></div>
         <div class="field"><label>初始积分</label><input class="input" type="number" id="nsPoints" min="0" max="10000" value="100"></div>
-        <div class="field"><label>初始密码</label><input class="input" id="nsPw" value="123456"></div>
+        <div class="field"><label>初始密码</label><input class="input" id="nsPw" value="${crypto.randomUUID()}"></div>
       </div>`,
       confirmText: '创建账号',
       onConfirm: async () => {
@@ -1640,7 +1640,7 @@
         <div class="field"><label>初始积分</label>
           <input class="input" type="number" id="nbPoints" min="0" max="10000" value="100"></div>
         <div class="field"><label>初始密码</label>
-          <input class="input" id="nbPwd" value="123456"></div>
+          <input class="input" id="nbPwd" value="${crypto.randomUUID()}"></div>
         <div class="tiny muted" style="line-height:1.8">
           · 学号按现有最大号顺延自动生成（如 2026028、2026029…），同时作为登录账号<br>
           · 初始积分填 100 即与积分中心底分一致；填其他值时会自动写入一条「初始积分」手工记录<br>
@@ -1658,7 +1658,7 @@
         if (btn) { btn.disabled = true; btn.textContent = '添加中…'; }
         try {
           const r = await api.post('/api/teacher/students/batch', {
-            names, className: cls, initPoints: pts, password: ($('nbPwd').value || '').trim() || '123456'
+            names, className: cls, initPoints: pts, password: ($('nbPwd').value || '').trim() || crypto.randomUUID()
           });
           toast(r.message || '已添加', r.warnings && r.warnings.length ? 'err' : 'ok');
           if (r.warnings && r.warnings.length) {

@@ -50,16 +50,11 @@
         <button class="btn btn-primary btn-block" type="submit" id="submitBtn">登 录</button>
       </form>
 
-      <div class="role-hint">
-        <button type="button" data-u="20271010" data-p="123456">
-          <strong>学生端登录</strong>
-          <span>20271010 / 123456</span>
-        </button>
-      </div>
+      <p class="role-hint">请使用管理员分配的学号和密码登录。</p>
 
       <p class="foot-note">
-        学生端统一账号：<b>20271010</b>。<br>
-        教师/管理员请改用「积分管理后台」口令登录（/adminlogin.html）。
+        测试账号：<b>2026001–2026003</b>；密码由管理员提供。<br>
+        教师/管理员请使用「积分管理后台」口令登录（/adminlogin.html）。
       </p>
     </div>
   </section>
@@ -87,13 +82,6 @@
     document.title = '登录 · ' + name + '积分系统';
   }).catch(() => {});
 
-  document.querySelectorAll('.role-hint button').forEach((b) => {
-    b.addEventListener('click', () => {
-      document.getElementById('username').value = b.dataset.u;
-      document.getElementById('password').value = b.dataset.p;
-      form.requestSubmit();
-    });
-  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
