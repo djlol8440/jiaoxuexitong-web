@@ -92,7 +92,13 @@ function call(method, path, bodyObj, token) {
 }
 
 /** 登录（带缓存）；返回 token */
+let LOGIN_PENDING = null;
 async function login(force) {
+  if (LOGIN_PENDING) return LOGIN_PENDING;
+  LOGIN_PENDING = performLogin(force).finally(() => { LOGIN_PENDING = null; });
+  return LOGIN_PENDING;
+}
+async function performLogin(force) {
   const fresh = SESS.token && (Date.now() - SESS.at < SESSION_TTL);
   if (fresh && !force) return SESS.token;
   let r;

@@ -133,7 +133,7 @@ function downloadName(prefix, ext) {
 
 /* ---------------------------- 业务处理 ---------------------------- */
 
-function metaPayload(query, cfg) {
+function metaPayload(query, cfg, integrationDays) {
   const snapshot = core.buildSnapshot();
   const config = cfg || core.loadConfig(snapshot);
   const result = core.compute(snapshot, config, query);
@@ -177,6 +177,10 @@ function metaPayload(query, cfg) {
     students: snapshot.students
       .filter(s => !hiddenSet.has(String(s.name).trim()))
       .map(s => ({ name: s.name, class: s.class, orphan: s.orphan, subjects: s.subjects })),
+    integration: integrationDays == null ? undefined : {
+      eventCount: result.events.length,
+      windows: require('../lib/points-summary').summarize(result.events, integrationDays),
+    },
     scores: result.students,
     totals: result.totals,
     categories,
@@ -254,6 +258,11 @@ async function handleApi(req, res, url) {
     } catch (e) {
       return sendJson(res, 500, { ok: false, error: e.message });
     }
+  }
+
+  // Authenticated, complete summaries from the same computation as the score totals.
+  if (url.pathname === '/api/integration') {
+    return sendJson(res, 200, metaPayload({range:'all'}, null, q.get('days') || 7));
   }
 
   if (url.pathname === '/api/events') {

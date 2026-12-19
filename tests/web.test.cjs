@@ -20,6 +20,19 @@ test('three web services: startup, authentication and security boundaries', {tim
  await t.test('unknown mentor cannot auto-register or use date-derived password',async()=>{for(const pass of [secrets.teacher,'123456','51523']){const r=await post(bases[0],'/api/auth',{account:'unknown-mentor',pass});assert.equal((await r.json()).valid,false);}const d=JSON.parse(fs.readFileSync(path.join(temp,'教学数据_导师.json')));assert.equal(d.teachers['unknown-mentor'],undefined);});
  await t.test('points center and exchange login',async()=>{let r=await post(bases[1],'/api/login',{code:secrets.center});assert.equal((await r.json()).ok,true);r=await post(bases[2],'/api/admin/login',{code:secrets.exchange});assert.equal((await r.json()).ok,true);const cookie=r.headers.get('set-cookie').split(';')[0];r=await fetch(bases[2]+'/api/teacher/points-config',{headers:{Cookie:cookie}});assert.equal(r.status,200);assert.equal((await r.json()).ok,true);});
  await t.test('malformed paths, cross-origin requests and private files',async()=>{for(const base of bases){const bad=await fetch(base+'/%ZZ');assert.equal(bad.status,400);const cross=await post(base,'/api/login',{}, {Origin:'https://untrusted.example'});assert.equal(cross.status,403);const privateFile=await fetch(base+'/.local-secrets.json');assert.ok([401,403,404].includes(privateFile.status));}});
+ await t.test('teaching overview windows agree with student detail after adjustments',async()=>{
+   let r=await post(bases[1],'/api/login',{code:secrets.center}); const centerCookie=r.headers.get('set-cookie').split(';')[0];
+   const date=new Date();date.setDate(date.getDate()-15);const oldDate=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
+   for(const row of [{points:4,date:oldDate},{points:2}]) { r=await post(bases[1],'/api/manual',{student:'测试学生甲',reason:'集成测试',by:'admin',...row},{Cookie:centerCookie});assert.equal((await r.json()).ok,true); }
+   r=await post(bases[0],'/api/auth',{account:'admin',pass:secrets.admin}); const cookie=r.headers.get('set-cookie').split(';')[0];
+   const get=async url=>(await fetch(bases[0]+url,{headers:{Cookie:cookie}})).json();
+   const a=await get('/api/points/overview?days=7'),b=await get('/api/points/overview?days=30');
+   assert.equal(a.sources.center.ok,true);assert.equal(b.sources.center.ok,true);
+   const first=a.students.find(s=>s.name==='测试学生甲'),second=b.students.find(s=>s.name==='测试学生甲');
+   assert.equal(first.delta.days,7);assert.equal(second.delta.days,30);assert.ok(second.delta.net-first.delta.net>=4);
+   const detail=await get('/api/points/detail?name='+encodeURIComponent('测试学生甲')+'&days=30');assert.equal(detail.delta.net,second.delta.net);assert.equal(detail.points,second.points);
+   const short=await get('/api/points/detail?name='+encodeURIComponent('测试学生甲')+'&days=7');assert.equal(short.delta.net,first.delta.net);assert.ok(detail.manualRecords.some(r=>r.points===4&&r.date===oldDate));
+ });
  await t.test('login rate limiting',async()=>{let r;for(let i=0;i<22;i++)r=await post(bases[0],'/api/auth',{account:'unknown',pass:'wrong'});assert.equal(r.status,429);});
  await t.test('only three synthetic exchange students',()=>{const db=JSON.parse(fs.readFileSync(path.join(temp,'积分兑换系统/data/db.json')));assert.equal(db.students.length,3);assert.ok(db.students.every(s=>s.name.startsWith('测试学生')));assert.equal(db.meta.quickEnter,false);});
 });

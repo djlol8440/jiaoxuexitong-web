@@ -3547,10 +3547,13 @@ function openPhotoLightbox(src, name){
   document.body.appendChild(box);
 }
 
+let pointsDetailRequest = 0;
 async function renderPointsDetail(main){
+  const requestId = ++pointsDetailRequest;
   const name = state.currentStudent;
   if(!name){ state.page = 'students'; render(); return; }
   await loadStuPhotos();
+  if(requestId !== pointsDetailRequest) return;
   const days = state.pointsDays || 7;
   const titleHtml = `
     <div class="topbar">
@@ -3562,6 +3565,7 @@ async function renderPointsDetail(main){
         </div>
         <button class="btn btn-primary" id="btn-pt-adjust">✏️ 加减分</button>
         <button class="btn btn-primary" id="btn-pt-exchange">🎁 代兑换</button>
+        <button class="btn" id="btn-pt-refresh">刷新积分</button>
         <button class="btn" id="btn-pt-profile">📋 查看完整档案</button>
         ${STU_PHOTOS[name] ? `<img class="pt-photo-lg" id="pt-photo-lg" src="${esc(STU_PHOTOS[name].url)}" alt="${esc(name)}" title="点击查看大图">` : ''}
       </div>
@@ -3577,6 +3581,7 @@ async function renderPointsDetail(main){
     const j = await r.json();
     if(j && j.ok) d = j; else err = (j && j.error) || '读取失败';
   }catch(e){ err = '读取失败：' + e.message; }
+  if(requestId !== pointsDetailRequest || state.currentStudent !== name) return;
 
   if(!d){
     main.innerHTML = titleHtml + `<div class="card"><div class="card-body">
@@ -3664,10 +3669,11 @@ async function renderPointsDetail(main){
           <div class="k"><div class="lbl">手工调整</div><div class="val ${deltaClass(manualSum)}">${esc(fmtDelta(manualSum))}</div>
             <div class="sub">${manualLive} 条记录，可撤销</div></div>
           <div class="k"><div class="lbl">兑换</div><div class="val">${doneList.length} 次</div>
-            <div class="sub">消耗 ${esc(fmtPt(redeemCost))} 分（仅记录，不扣积分）</div></div>
+            <div class="sub">已完成兑换 ${esc(fmtPt(redeemCost))} 分（扣分已计入积分中心，不重复扣除）</div></div>
         </div>
         <div style="margin-top:14px;font-size:12px;color:var(--text-3)">
-          全部分数来自<b>积分中心</b>（按「积分配置」试算 + 手工加减分），更新于 ${esc(updated)}
+          教学记录按规则自动计分，手工调整和兑换扣退分统一汇入<b>积分中心</b>（按「积分配置」试算 + 手工加减分），更新于 ${esc(updated)}
+          <div role="status">${d.sources.center.ok ? '教学积分已连接' : '教学积分暂不可用，请稍后刷新'} · ${d.sources.exchange.ok ? '兑换记录已连接' : '兑换记录暂不可用，当前空列表不代表没有兑换'}</div>
         </div>
       </div>
     </div>
@@ -3681,7 +3687,7 @@ async function renderPointsDetail(main){
 
     <div class="card" style="margin-bottom:16px">
       <div class="card-head"><div class="card-title">🎁 兑换</div>
-        <span style="font-size:12px;color:var(--text-3)">兑换明细后续接入，此处先展示框架</span></div>
+        <span style="font-size:12px;color:var(--text-3)">展示兑换状态；待审批尚未完成，撤销记录保留供核对</span></div>
       <div class="card-body">
         ${redeemList.length ? `
           <div style="margin-bottom:14px">
@@ -3714,6 +3720,8 @@ async function renderPointsDetail(main){
 
 /** 明细页的返回 / 档案 / 时间窗切换 / 加减分 / 撤销 */
 function bindPointsDetailNav(main){
+  const refresh = $('#btn-pt-refresh');
+  if(refresh) refresh.addEventListener('click', () => { refresh.disabled=true; renderPointsDetail(main); });
   const back = $('#btn-pt-back');
   if(back) back.addEventListener('click', ()=>{ state.page='students'; state.currentStudent=null; render(); });
   // 右上角学生照片：点击看大图（本函数在每次重绘后都会调用，绑定不会丢）

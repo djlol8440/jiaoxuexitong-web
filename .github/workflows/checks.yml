@@ -11,4 +11,4 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/check.cjs
-      - run: node --test tests/web.test.cjs
+      - run: node --test tests/*.test.cjs

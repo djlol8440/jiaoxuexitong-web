@@ -24,6 +24,7 @@ const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const PB = require('./points-bridge');
+const { normalizeDays, summarize } = require('./lib/points-summary');
 
 const ROOT = __dirname;
 
@@ -40,13 +41,13 @@ const CFG = {
 };
 
 let CENTER_SESS = { cookie: '', at: 0 };
-let CACHE = { at: 0, data: null };
+let CACHE = require('./lib/keyed-cache')(CFG.cacheMs);
 
 function init(opts) {
   Object.assign(CFG, opts || {});
   if (CFG.centerBase) CFG.centerBase = String(CFG.centerBase).replace(/\/+$/, '');
   CENTER_SESS = { cookie: '', at: 0 };
-  CACHE = { at: 0, data: null };
+  CACHE = require('./lib/keyed-cache')(CFG.cacheMs);
   // 积分管理后台改为口令登录：优先显式配置，其次读 3000 的口令文件，最后兜底
   let exchCode = CFG.exchangeCode ? String(CFG.exchangeCode).trim() : '';
   if (!exchCode) {
@@ -111,7 +112,13 @@ function centerCall(method, p, body) {
   });
 }
 
+let LOGIN_PENDING = null;
 async function centerLogin(force) {
+  if (LOGIN_PENDING) return LOGIN_PENDING;
+  LOGIN_PENDING = loginCenter(force).finally(() => { LOGIN_PENDING = null; });
+  return LOGIN_PENDING;
+}
+async function loginCenter(force) {
   // 积分中心会话 12 小时有效，这里按 8 小时续期一次
   if (!force && CENTER_SESS.cookie && Date.now() - CENTER_SESS.at < 8 * 3600 * 1000) return;
   const r = await centerCall('POST', '/api/login', { code: centerCode() });
@@ -181,7 +188,7 @@ async function adjust(rec) {
     date: String(b.date || '').trim(),
     by: String(b.by || '').trim(),
   });
-  CACHE = { at: 0, data: null };
+  CACHE.clear();
   return j.record || null;
 }
 
@@ -189,7 +196,7 @@ async function adjust(rec) {
 async function revoke(id, by) {
   const j = await centerPost('DELETE', '/api/manual?id=' + encodeURIComponent(String(id || '')) +
     '&by=' + encodeURIComponent(String(by || '')), null);
-  CACHE = { at: 0, data: null };
+  CACHE.clear();
   return j.record || null;
 }
 
@@ -218,9 +225,10 @@ function daysAgo(n) {
 }
 
 /** 积分中心：试算分数 + 类别定义 + 完整配置（含各类别分值） */
-async function fetchCenterMeta() {
-  const j = await centerGet('/api/meta');
+async function fetchCenterMeta(days) {
+  const j = await centerGet(days == null ? '/api/meta' : '/api/integration?days=' + normalizeDays(days));
   return {
+    integration: j.integration || null,
     scores: Array.isArray(j.scores) ? j.scores : [],
     categories: Array.isArray(j.categories) ? j.categories : [],
     config: j.config || null,
@@ -235,7 +243,7 @@ async function fetchCenterMeta() {
 /* 作业加减分规则：以积分中心「作业完成」类别的配置为准               */
 /* ------------------------------------------------------------------ */
 
-const HW_DEFAULT = { excellent: 4, done: 2, poor: 1, late: 0, leave: 0, miss: -1 };
+const HW_DEFAULT = { excellent: 3, done: 2, poor: 1, late: 0, leave: 0, miss: -3 };
 let HW_CACHE = { at: 0, data: null };
 
 /**
@@ -306,11 +314,12 @@ async function fetchExchange() {
       out.redemptions.set(k, cur);
     });
   } catch (e) {
+    out.ok = false;
     if (!out.error) out.error = e.message;
   }
   try {
     out.catalog = await PB.getCatalog();
-  } catch (e) { /* 目录只用于展示，失败不影响 */ }
+  } catch (e) { out.catalogError = e.message; }
   return out;
 }
 
@@ -322,35 +331,18 @@ function emptyDelta() {
   return { net: 0, add: 0, deduct: 0, count: 0 };
 }
 
-/** 按学生 + 日期窗口汇总事件 */
-function foldEvents(events, since) {
-  const map = new Map();
-  events.forEach(e => {
-    if (!e || !e.student) return;
-    if (e.enabled === false) return;                  // 该类别被停用，不计分
-    const date = String(e.date || '');
-    if (since && date && date < since) return;
-    if (since && !date) return;
-    const p = Number(e.points) || 0;
-    if (!p) return;
-    const key = PB.normName(e.student);
-    const cur = map.get(key) || emptyDelta();
-    cur.count += 1;
-    if (p > 0) cur.add += p; else cur.deduct += p;
-    map.set(key, cur);
-  });
-  map.forEach(v => { v.net = Math.round((v.add + v.deduct) * 10) / 10; v.add = Math.round(v.add * 10) / 10; v.deduct = Math.round(v.deduct * 10) / 10; });
-  return map;
-}
-
 /**
  * 聚合总表。结果按姓名索引，供 attach() 挂到学生名单上。
  * @param {{days?:number, force?:boolean}} opts
  */
 async function buildAggregate(opts) {
+  const o = opts || {}, days = normalizeDays(o.days);
+  return CACHE.get(String(days), () => computeAggregate({days}), !!o.force);
+}
+async function computeAggregate(opts) {
   const o = opts || {};
-  const days = Math.max(1, Math.min(365, Number(o.days) || 7));
-  if (!o.force && CACHE.data && Date.now() - CACHE.at < CFG.cacheMs) return CACHE.data;
+  const days = normalizeDays(o.days);
+
 
   const data = {
     ok: true,
@@ -367,16 +359,19 @@ async function buildAggregate(opts) {
   };
 
   let scores = [];
-  let events = [];
+  let integration = null;
+  const exchangePending = fetchExchange();
 
   // ---- 积分中心（分数的权威来源）----
   try {
-    const meta = await fetchCenterMeta();
+    const meta = await fetchCenterMeta(days);
+    integration = meta.integration;
+    if (!integration) throw new Error('积分中心版本不匹配，请同步更新三个服务');
     scores = meta.scores;
     data.categories = meta.categories;
-    events = await fetchCenterEvents();
+
     data.sources.center = {
-      ok: true, students: scores.length, events: events.length,
+      ok: true, students: scores.length, events: integration.eventCount,
       generatedAt: meta.generatedAt, counts: meta.snapshotCounts, error: '',
     };
   } catch (e) {
@@ -384,17 +379,15 @@ async function buildAggregate(opts) {
   }
 
   // ---- 积分兑换系统（兑换 + 余额兜底）----
-  const ex = await fetchExchange();
+  const ex = await exchangePending;
   data.sources.exchange = {
     ok: ex.ok, students: ex.students.size, redemptions: ex.redemptionList.length,
     catalog: ex.catalog.length, error: ex.error,
   };
 
   // ---- 近 N 天 / 近 30 天增减 ----
-  const sinceN = daysAgo(days - 1);
-  const since30 = daysAgo(29);
-  const winN = foldEvents(events, sinceN);
-  const win30 = foldEvents(events, since30);
+  const windowMap = index => new Map(((integration && integration.windows[index].students) || []).map(r => [PB.normName(r.name), r]));
+  const winN = windowMap(0), win30 = windowMap(1);
 
   // ---- 合并（分数只有一个来源：积分中心试算）----
   scores.forEach(s => {
@@ -427,7 +420,7 @@ async function buildAggregate(opts) {
     avg: enabled.length ? Math.round(enabled.reduce((a, s) => a + s.points, 0) / enabled.length * 10) / 10 : 0,
   };
 
-  CACHE = { at: Date.now(), data };
+  data.ok = data.sources.center.ok && data.sources.exchange.ok;
   return data;
 }
 
@@ -474,7 +467,7 @@ async function getDetail(name, opts) {
   if (!raw) throw new Error('缺少学生姓名');
   const key = PB.normName(raw);
   const o = opts || {};
-  const days = Math.max(1, Math.min(365, Number(o.days) || 7));
+  const days = normalizeDays(o.days);
 
   const out = {
     ok: true, name: raw, days,
@@ -485,6 +478,7 @@ async function getDetail(name, opts) {
     updatedAt: new Date().toISOString(),
   };
 
+  const exchangePending = fetchExchange();
   // ---- 积分中心明细 ----
   try {
     const j = await centerGet('/api/student?name=' + encodeURIComponent(raw));
@@ -525,33 +519,18 @@ async function getDetail(name, opts) {
     rows.sort((a, b) => String(b.date).localeCompare(String(a.date)));
     out.events = rows;
 
-    const sinceN = daysAgo(days - 1);
-    const since30 = daysAgo(29);
-    // 与总表的 foldEvents 保持同一套口径：停用类别不计分、无日期的记录不参与时间窗统计
-    const acc = (since) => {
-      const d = emptyDelta();
-      rows.forEach(r => {
-        if (!r.enabled || !r.points) return;
-        if (since && (!r.date || r.date < since)) return;
-        d.count += 1;
-        if (r.points > 0) d.add += r.points; else d.deduct += r.points;
-      });
-      d.net = Math.round((d.add + d.deduct) * 10) / 10;
-      d.add = Math.round(d.add * 10) / 10;
-      d.deduct = Math.round(d.deduct * 10) / 10;
-      return d;
-    };
-    out.delta = Object.assign(acc(sinceN), { days });
-    out.delta30 = Object.assign(acc(since30), { days: 30 });
+    const windows = summarize(rows.map(r => ({...r, student:raw})), days);
+    out.delta = {...emptyDelta(), ...(windows[0].students[0] || {}), days};
+    out.delta30 = {...emptyDelta(), ...(windows[1].students[0] || {}), days:30};
   } catch (e) {
     out.sources.center.error = e.message;
   }
 
   // ---- 积分兑换系统：只取兑换记录（分数不来自这里）----
   try {
-    const ex = await fetchExchange();
+    const ex = await exchangePending;
     out.sources.exchange.ok = ex.ok;
-    if (!ex.ok) out.sources.exchange.error = ex.error;
+    out.sources.exchange.error = ex.error;
     out.catalog = ex.catalog.filter(c => c && c.enabled !== false).map(c => ({
       id: c.id, name: c.name, cost: Number(c.cost) || 0, icon: c.icon || '', note: c.note || '',
     }));
@@ -603,17 +582,17 @@ const unwrap = r => (r && r.data && typeof r.data === 'object') ? r.data : r;
 async function getCatalog() { return PB.getCatalog(); }
 async function redeemFor(name, rewardId, operator) {
   const r = await PB.redeemFor(name, rewardId, operator);
-  CACHE.at = 0;
+  CACHE.clear();
   return unwrap(r);
 }
 async function redeemCustom(name, itemName, cost, note, operator) {
   const r = await PB.redeemCustom(name, itemName, cost, note, operator);
-  CACHE.at = 0;
+  CACHE.clear();
   return unwrap(r);
 }
-async function approveRedemption(id, operator) { const r = await PB.approveRedemption(id, operator); CACHE.at = 0; return unwrap(r); }
-async function rejectRedemption(id, operator) { const r = await PB.rejectRedemption(id, operator); CACHE.at = 0; return unwrap(r); }
-async function cancelRedemption(id, operator) { const r = await PB.cancelRedemption(id, operator); CACHE.at = 0; return unwrap(r); }
+async function approveRedemption(id, operator) { const r = await PB.approveRedemption(id, operator); CACHE.clear(); return unwrap(r); }
+async function rejectRedemption(id, operator) { const r = await PB.rejectRedemption(id, operator); CACHE.clear(); return unwrap(r); }
+async function cancelRedemption(id, operator) { const r = await PB.cancelRedemption(id, operator); CACHE.clear(); return unwrap(r); }
 async function pendingRedemptions() { return PB.getPendingRedemptions(); }
 
 /* 导师月度加分额度（存积分中心配置，admin 可按人覆盖默认 200） */
@@ -629,7 +608,7 @@ async function recentRedemptions() {
   return (list || []).filter(r => r && r.status === 'done').slice(0, 10);
 }
 
-function clearCache() { CACHE = { at: 0, data: null }; }
+function clearCache() { CACHE.clear(); HW_CACHE = {at:0,data:null}; REASONS_CACHE = {at:0,list:null}; }
 
 module.exports = {
   init, health, buildAggregate, attach, getDetail, clearCache,
@@ -640,3 +619,4 @@ module.exports = {
   HW_DEFAULT,
   CFG,
 };
+

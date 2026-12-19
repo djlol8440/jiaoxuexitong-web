@@ -2197,6 +2197,9 @@ const server = http.createServer((req, res) => {
   // 一旦 TCP 分包边界落在汉字的 3 个字节中间，那个字就被替换成 U+FFFD（页面显示为 ◆/�），
   // 随后随数据落盘、被前端读回整份再保存，损坏永久留存并不断扩散。
   // setEncoding 后 'data' 事件给的是字符串，StringDecoder 会缓存不完整字节，跨包汉字不会损坏。
+  res.on('finish', () => {
+    if (['POST','PUT','PATCH','DELETE'].includes(req.method) && res.statusCode < 400) PI.clearCache();
+  });
   req.setEncoding('utf8');
   const rawUrl = req.url || '/';
   const url = rawUrl.split('?')[0];
