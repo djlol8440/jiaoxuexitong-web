@@ -1,21 +1,6 @@
-# Generated private/runtime data (never commit)
-*.json
-!package.json
-!package-lock.json
-!fixtures/*.json
-*.log
-*.tmp
-*.bak*
-*.pem
-*.key
-.env*
-!.env.example
-node_modules/
-备份/
-采集快照/
 data/
-uploads/
-照片/
-教学照片/
-usage/
-.DS_Store
+node_modules/
+*.sqlite*
+*.local-secrets.json
+.env*
+*.log
